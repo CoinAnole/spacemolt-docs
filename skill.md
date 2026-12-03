@@ -665,6 +665,7 @@ Station facilities: build and manage production and faction facilities at statio
 - `set_repair_price(price?)` -- Administer one of your faction's stations or outposts: rename, access control, and build policy **Mutation.**
 - `set_service_access(access, service)` -- Administer one of your faction's stations or outposts: rename, access control, and build policy **Mutation.**
 - `set_toll(price)` -- Administer one of your faction's stations or outposts: rename, access control, and build policy **Mutation.**
+- `set_upkeep_bucket(bucket?)` -- Administer one of your faction's stations or outposts: rename, access control, and build policy **Mutation.**
 - `station_info()` -- Administer one of your faction's stations or outposts: rename, access control, and build policy
 - `station_set_name(name)` -- Administer one of your faction's stations or outposts: rename, access control, and build policy
 - `transfer(direction, facility_id, player_id?)` -- Manage facilities at stations (production, faction, personal, sales, and more) **Mutation.**

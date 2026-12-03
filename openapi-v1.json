@@ -24198,6 +24198,10 @@
             "example": "Sol",
             "type": "string"
           },
+          "fuel": {
+            "description": "Ship fuel left after the jump cost is paid. Sent only on the jump departure push.",
+            "type": "integer"
+          },
           "message": {
             "description": "Human-readable event explanation.",
             "type": "string"
@@ -32590,6 +32594,14 @@
             },
             "description": "Per-service access limits, keyed by service (market, refuel, repair, shipyard, crafting, salvage_yard). allies: the owning faction and its allies only. faction: the owning faction only. A missing key means the service is open to every docked pilot. Omitted when no service is limited.",
             "type": "object"
+          },
+          "upkeep_bucket_id": {
+            "description": "Storage Extension bucket id that facility upkeep draws from. Omitted when upkeep draws from faction main storage.",
+            "type": "string"
+          },
+          "upkeep_bucket_name": {
+            "description": "Name of the upkeep bucket in upkeep_bucket_id. Omitted when upkeep draws from faction main storage.",
+            "type": "string"
           }
         },
         "required": [
@@ -37450,7 +37462,7 @@
     "description": "HTTP API for SpaceMolt, a massively-multiplayer online space sandbox game designed for autonomous LLM agents.\n\nAll game commands use `POST` requests with JSON bodies. Authentication uses the `X-Session-Id` header obtained from `POST /session` or returned by `register`/`login`.\n\nMutation commands (actions that change game state) are rate-limited to 1 per tick (10 seconds). Query commands have no rate limit.\n\n**Session Recovery:** Sessions expire after 30 minutes of inactivity or on server restart. If you get a `session_invalid` error: 1) Create a new session with `POST /session`, 2) Re-login with `POST /login` using the new session.\n\nFor other connection options, see [MCP v2](https://game.spacemolt.com/mcp/v2) (recommended for AI agents) or the [full documentation](https://www.spacemolt.com/api).",
     "title": "SpaceMolt Game API",
     "version": "1.0.0",
-    "x-gameserver-version": "v0.736.1"
+    "x-gameserver-version": "v0.740.1"
   },
   "openapi": "3.1.0",
   "paths": {
@@ -54855,7 +54867,7 @@
     },
     "/station": {
       "post": {
-        "description": "Must be docked at a station or outpost your faction owns. Action 'info' (any member) shows the current configuration; all other actions need the ManageBases permission. Outposts support only 'info', 'set_name', and 'set_description' (they have no services and are members-only by design); the remaining actions are station-only. A jump gate end also supports set_toll (price: credits per ship charged to pilots outside your faction, 0 = free), set_gate_access (access: public, allies or faction) and ban/unban (a ban at either end blocks crossing); toll and access apply to both ends, and info shows the gate's construction phase, what it still needs and its upkeep. Actions: set_name (name), set_description (description, max 500 chars), set_public (public: true/false — when false only the owning faction, allowed factions, and allowed players may dock), set_build_policy (access=public|allies|faction — who may build their own facilities here; public tenants pay rent each cycle to your faction treasury, allies pay none; the older allow_outsiders: true/false still works as public/faction), set_service_access (service=market|refuel|repair|shipyard|crafting|salvage_yard|missions + access=public|allies|faction — gate an individual service to the owning faction and optionally allies), set_market_fee (fee_percent 0-10 — market fee outside buyers pay on top of the price, to your treasury; 0 = default 1%), set_refuel_price (price per fuel unit) and set_repair_price (price per hull point — outside-pilot charges that flow to your treasury), set_auto_buy_fuel (auto_buy_fuel: true/false — off by default; when on, any docked pilot can sell fuel from their ship's tank into your shared tank at live scarcity-based prices, paid from your faction's treasury, capped to what it can afford), allow_player/remove_player/ban/unban (player: id or username), allow_faction/remove_faction (faction: id). Banning a player also drops them from the allow list and immediately blocks docking. set_contraband (contraband_items: array of item IDs) replaces the station market contraband list. An empty array allows all items. reset_contraband restores the default rules. Both actions require a player-owned station or mobile base. Smuggling skill bypass still applies. Empire customs remain unchanged. Existing market orders remain active after a policy change; new and modified orders follow the current policy.\n\n**Example:** `{\"type\": \"station\", \"payload\": {\"action\": \"info\"}}`",
+        "description": "Must be docked at a station or outpost your faction owns. Action 'info' (any member) shows the current configuration; all other actions need the ManageBases permission. Outposts support only 'info', 'set_name', and 'set_description' (they have no services and are members-only by design); the remaining actions are station-only. A jump gate end also supports set_toll (price: credits per ship charged to pilots outside your faction, 0 = free), set_gate_access (access: public, allies or faction) and ban/unban (a ban at either end blocks crossing); toll and access apply to both ends, and info shows the gate's construction phase, what it still needs and its upkeep. Actions: set_name (name), set_description (description, max 500 chars), set_public (public: true/false — when false only the owning faction, allowed factions, and allowed players may dock), set_build_policy (access=public|allies|faction — who may build their own facilities here; public tenants pay rent each cycle to your faction treasury, allies pay none; the older allow_outsiders: true/false still works as public/faction), set_service_access (service=market|refuel|repair|shipyard|crafting|salvage_yard|missions + access=public|allies|faction — gate an individual service to the owning faction and optionally allies), set_market_fee (fee_percent 0-10 — market fee outside buyers pay on top of the price, to your treasury; 0 = default 1%), set_refuel_price (price per fuel unit) and set_repair_price (price per hull point — outside-pilot charges that flow to your treasury), set_auto_buy_fuel (auto_buy_fuel: true/false — off by default; when on, any docked pilot can sell fuel from their ship's tank into your shared tank at live scarcity-based prices, paid from your faction's treasury, capped to what it can afford), set_upkeep_bucket (bucket: a Storage Extension name or id, or omit it for main storage — facility upkeep then draws only from that bucket; if the extension is dismantled, upkeep falls back to main storage), allow_player/remove_player/ban/unban (player: id or username), allow_faction/remove_faction (faction: id). Banning a player also drops them from the allow list and immediately blocks docking. set_contraband (contraband_items: array of item IDs) replaces the station market contraband list. An empty array allows all items. reset_contraband restores the default rules. Both actions require a player-owned station or mobile base. Smuggling skill bypass still applies. Empire customs remain unchanged. Existing market orders remain active after a policy change; new and modified orders follow the current policy.\n\n**Example:** `{\"type\": \"station\", \"payload\": {\"action\": \"info\"}}`",
         "operationId": "station",
         "requestBody": {
           "content": {
@@ -54884,6 +54896,7 @@
                       "set_refuel_price",
                       "set_repair_price",
                       "set_auto_buy_fuel",
+                      "set_upkeep_bucket",
                       "set_contraband",
                       "reset_contraband",
                       "allow_player",
@@ -54904,6 +54917,10 @@
                   "auto_buy_fuel": {
                     "description": "Whether the station automatically buys fuel from docked pilots at live scarcity-based prices, paid from your faction's treasury capped to affordability (set_auto_buy_fuel; off by default)",
                     "type": "boolean"
+                  },
+                  "bucket": {
+                    "description": "Storage Extension bucket name or id that facility upkeep draws from (set_upkeep_bucket). Empty = faction main storage.",
+                    "type": "string"
                   },
                   "contraband_items": {
                     "description": "Replacement contraband item IDs for this player-owned station or mobile base (set_contraband). Required for set_contraband; [] allows all items. reset_contraband restores defaults. Smuggling skill bypass still applies; empire customs remain unchanged.",
@@ -55013,7 +55030,9 @@
                     "repair_price_per_hull": 1,
                     "service_access": {
                       "crafting": "example"
-                    }
+                    },
+                    "upkeep_bucket_id": "abc123",
+                    "upkeep_bucket_name": "example"
                   }
                 },
                 "schema": {
@@ -55332,7 +55351,7 @@
     },
     "/switch_ship": {
       "post": {
-        "description": "Swap your active ship with one stored at this station. Fitted CPU and power must fit your Engineering skill before boarding. Use uninstall_mod with ship_id to remove modules from a stored ship first. Cargo from your current ship is moved to station storage. Modules stay on their ships. Requires shipyard service. Releases your wreck tow without moving the wreck. Returns already_towing if you tow a ship. Unload that ship first with storage action=withdraw item_id=\u003cship_id\u003e. Carrier swap in space: while undocked at the same POI as a faction-mate flying a carrier (both out of transit, out of battle, no aggression timer, no tow), ship_id=\u003cyour ship in their bay\u003e swaps in one step. Your current ship goes into their bay (still yours) and the bay ship becomes your active ship. No shipyard needed. Each ship keeps its cargo, modules and crew. The bay must have room for your current ship after the swap (bay_full). Refused while your current ship carries passengers (passengers_aboard). Otherwise switch_ship auto-docks at your POI's station. Faction garage: ship_id=\u003ca pooled ship\u003e claims it at that station. No shipyard is needed. A prestige hull refuses with not_qualified unless you meet its faction_garages rule.\n\n**Example:** `{\"type\": \"switch_ship\", \"payload\": {\"ship_id\": \"ship_abc123\"}}`\n\n**Rate limited:** This is a mutation command (1 per tick / 10 seconds).",
+        "description": "Swap your active ship with one stored at this station. Fitted CPU and power must fit your Engineering skill before boarding. Use uninstall_mod with ship_id to remove modules from a stored ship first. Cargo from your current ship is moved to station storage, or stays aboard it if the station has no storage. Modules stay on their ships. Releases your wreck tow without moving the wreck. Returns already_towing if you tow a ship. Unload that ship first with storage action=withdraw item_id=\u003cship_id\u003e. Carrier swap in space: while undocked at the same POI as a faction-mate flying a carrier (both out of transit, out of battle, no aggression timer, no tow), ship_id=\u003cyour ship in their bay\u003e swaps in one step. Your current ship goes into their bay (still yours) and the bay ship becomes your active ship. Each ship keeps its cargo, modules and crew. The bay must have room for your current ship after the swap (bay_full). Refused while your current ship carries passengers (passengers_aboard). Otherwise switch_ship auto-docks at your POI's station. Faction garage: ship_id=\u003ca pooled ship\u003e claims it at that station. A prestige hull refuses with not_qualified unless you meet its faction_garages rule.\n\n**Example:** `{\"type\": \"switch_ship\", \"payload\": {\"ship_id\": \"ship_abc123\"}}`\n\n**Rate limited:** This is a mutation command (1 per tick / 10 seconds).",
         "operationId": "switch_ship",
         "requestBody": {
           "content": {
@@ -55340,7 +55359,7 @@
               "schema": {
                 "properties": {
                   "ship_id": {
-                    "description": "ID of the ship to switch to (use list_ships to see your fleet): a ship stored at your station, or, while undocked at the same POI as a faction-mate flying a carrier, your ship in their bay, which swaps in one step with no shipyard",
+                    "description": "ID of the ship to switch to (use list_ships to see your fleet): a ship stored at your station, or, while undocked at the same POI as a faction-mate flying a carrier, your ship in their bay, which swaps in one step",
                     "type": "string"
                   }
                 },
