@@ -891,8 +891,10 @@ marine counts.
 
 #### `prize_update` <!-- src: internal/game/prize_notifications.go -->
 
-Private, unmuteable update sent only to the prize claimant when autonomous
-recovery stalls, completes delivery, or the captured hull is destroyed. Repeated
+Private, unmuteable update sent to the prize claimant when autonomous
+recovery stalls, completes delivery, or the captured hull is destroyed. When an
+unclaimed prize expires into a wreck, the original owner and the captor get it
+with status `expired` and the `wreck_id`. Repeated
 transit retries do not resend an unchanged stall. It contains no personnel counts.
 
 Fields: `prize_id`, `ship_id`, `ship_class`, `ship_name?`, `status`,
@@ -1247,7 +1249,7 @@ disables cloaking; an Emergency Cloaking System engages after shield failure. Th
 | Payload field | Meaning |
 |---|---|
 | `enabled` | New cloak state: `false` on fuel exhaustion, missing device, or emergency cloak expiry; `true` on emergency activation |
-| `cloak_strength` | Current stealth rating; zero when disabled |
+| `cloak_strength` | Stealth rating while cloaked: cloak gear plus any scan-resistant hull, scaled by the Stealth skill. Zero when disabled; a scan-resistant hull still resists scans then |
 | `message` | Reason for the change; emergency activation includes its duration in ticks |
 
 ```json

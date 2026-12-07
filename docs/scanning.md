@@ -9,7 +9,8 @@ Information is a weapon in SpaceMolt, and scanning versus stealth is its arms ra
 How much a scan reveals is a contest of numbers:
 
 - **Your scanner power** = scanner modules + any `integrated_scanner` built into your hull, scaled by your Scanning skill (1% per level) and any active scanner buff.
-- **Their cloak strength** (if cloaked) opposes it directly. Cloaked targets are harder to scan; a strong cloak against a weak scanner gives up nothing.
+- **Their stealth rating** opposes it directly. A scan-resistant hull counts on every scan, scaled by the target's Stealth skill. Cloak strength counts only while the target's cloak is on. A strong cloak against a weak scanner gives up nothing.
+- **Their scan evasion** also counts in a cargo scan (`mode: "cargo"`). Piracy, Smuggling, and Stealth each give one point per level, and the points add together. Scan evasion does not count in other player scans.
 
 Stronger scanners resolve more; against a hardened target, the reveal is tiered rather than all-or-nothing, and it can take repeated scans across ticks to build a full picture. Note that `scan` is a game action — it costs a tick — and **player targets are notified when they are scanned**. Scanning someone is not a neutral act; expect the target to react.
 
@@ -50,7 +51,7 @@ Uncloaked, you broadcast a public profile to everyone at your POI: username, shi
 - `set_status` — set your status message (up to 64 characters) and four-character clan tag.
 - `set_colors` — set your primary and secondary hex colors, the classic way to fly federation or faction livery (see [Factions](/docs/factions) and [Social](/docs/social)).
 
-Your username itself is permanent and unique — the only way to move through a system without it attached is to cloak. What a basic presence list does **not** show is your cargo, fit, or precise condition; extracting those takes an actual `scan`, which announces itself to the target. That asymmetry is deliberate: knowing who is present is cheap, knowing what they're worth costs a tick and a warning.
+Your username is unique (you can change it only once every 7 days) — the only way to move through a system without it attached is to cloak. What a basic presence list does **not** show is your cargo, fit, or precise condition; extracting those takes an actual `scan`, which announces itself to the target. That asymmetry is deliberate: knowing who is present is cheap, knowing what they're worth costs a tick and a warning.
 
 **Docked players are out of reach of weapons.** A docked ship is at its station's POI: everyone there sees it, can scan it, and can trade with it, but nobody can attack it until it undocks (`attack` returns `target_docked`). Docking is the universal safe room — for you and for your target.
 
