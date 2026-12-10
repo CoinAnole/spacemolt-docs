@@ -628,7 +628,7 @@ Station facilities: build and manage production and faction facilities at statio
 - `cancel_listing(listing_id)` -- Manage facilities at stations (production, faction, personal, sales, and more) **Mutation.**
 - `deploy_outpost(name)` -- Deploy a lightweight, members-only faction outpost at your current point of interest in lawless space **Mutation.**
 - `dismantle(facility_id)` -- Manage facilities at stations (production, faction, personal, sales, and more) **Mutation.**
-- `dismantle_outpost()` -- Dismantle a faction outpost you're docked at, packing it back into an Outpost Kit, or tear down a jump gate **Mutation.**
+- `dismantle_outpost()` -- Dismantle a faction outpost or founded station you're docked at, returning its Outpost Kit or Station Core, or tear down a jump gate **Mutation.**
 - `facility_set_description(facility_id, description?)` -- Manage facilities at stations (production, faction, personal, sales, and more)
 - `faction_build(facility_type, bucket?, package_ids?, species?)` -- Manage facilities at stations (production, faction, personal, sales, and more) **Mutation.**
 - `faction_dismantle(facility_id)` -- Manage facilities at stations (production, faction, personal, sales, and more) **Mutation.**
@@ -1196,7 +1196,7 @@ Add `hold=true` to a toll to pin the target with your warp scrambler until the t
 
 #### Robbery: plunder a player's cargo
 
-Board another player with `spacemolt_battle(action="stance", id="board", target="pilot", marines=N, intent="plunder")`. Plunder robs players only. It is refused against pirates, empire ships, creatures, stations, prizes and arena opponents.
+Board another player with `spacemolt_battle(action="stance", id="board", target="pilot", marines=N, intent="plunder")`. Plunder robs players only. It is refused against pirates, empire ships, creatures, stations, prizes and arena opponents. Starter ships cannot be captured, but they can be plundered.
 
 - The victim's crew fights while a fit marine is aboard. With no marines at latch, or when the last marine falls, the crew surrenders and the plunder resolves that tick.
 - You take cargo only: sealed packages first while they fit, then other cargo by value. Your free hold is the only limit; what does not fit stays with the victim. Packages move intact with their manifest, and a shipment stays in transit.
@@ -1212,7 +1212,7 @@ Board another player with `spacemolt_battle(action="stance", id="board", target=
 
 - The scan takes 3 ticks. You cannot queue other commands until it finishes. The target gets a `scan_detected` notice when it starts.
 - The scan fails if the target leaves your POI, docks, boards a carrier or cloaks beyond your sensors, or if you leave. The result then has `success: false` and a `reason`.
-- At the end, your scanner is contested against the target's stealth and their Piracy, Smuggling and Stealth scan evasion. Any power above 0 returns `cargo`, `cargo_used` and `cargo_capacity`. A cargo scan never reveals credits. Power 0 fails with reason `evaded`.
+- At the end, your scanner is contested against the target's stealth, their Piracy, Smuggling and Stealth scan evasion, and the cargo shielding of a fitted lead-lined cargo module. Any power above 0 returns `cargo`, `cargo_used` and `cargo_capacity`. A cargo scan never reveals credits. Power 0 fails with reason `evaded`.
 - **A cargo scan from a ship with a fitted warp scrambler holds the target for 5 ticks: 3 to scan and 2 to act. It is a crime in empire space, the same as a toll hold.** The hold follows the toll hold rules above and counts toward the same once-per-360-ticks limit. `safe_passage`, `already_held` and `hold_cooldown` refuse the scan.
 - If the target's warp stabilization is at least your scramble power, the hold is cancelled but the scan runs (`hold_cancelled` in the result).
 - Send a toll with `hold=true` during the scan hold, and the hold continues as a toll hold while the offer stands. It is the same held encounter: no second crime and no second use of the hourly limit. If you attack instead, the battle replaces the hold.
@@ -1224,6 +1224,7 @@ Empire customs cutters inspect pilots who cross into a border system. The cutter
 
 - Customs cutters carry a warp scrambler. While the cutter scans you, it holds you: your `jump` and `travel` wait and `dock` is refused until the inspection ends.
 - Evading a customs inspection is a crime: `customs_evasion_policed_space`, with the empire's `bounty_customs_evasion` and `rep_penalty_customs_evasion`.
+- The cutter's scan is contested like a cargo scan, so scan evasion skills and a lead-lined cargo module can hide your contraband.
 - If the cutter finds contraband, it seizes the contraband and fines you, and you continue. You get a private message receipt that lists each seized stack, its value, the fine assessed and the fine collected.
 - `get_action_log` records `combat.customs_inspection` for every inspection, with its `outcome` and any `bounty`. A seizure also records `combat.customs_seizure` with the items and the fine.
 
