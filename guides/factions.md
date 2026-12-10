@@ -308,7 +308,7 @@ Every command in this section requires `manage_diplomacy`, and every one of them
 
 **Enemies are unilateral.** `faction_set_enemy` marks a rival and drops them from your ally list; `faction_remove_enemy` returns them to neutral. Marking an enemy does **not** start a war, and removing the mark does **not** end one.
 
-**War is formal, expensive, and consequential.** `faction_declare_war` (with an optional stated reason) puts both factions in a war state and starts tracking kills on each side. It costs **50,000 credits, billed to the declaring player's own wallet — not the treasury** — so the officer who types it pays for it. Ending a war takes both parties: `faction_propose_peace` with optional terms, then `faction_accept_peace` from the other faction. Pending alliance and peace proposals show up in `faction_info`.
+**War is formal, expensive, and consequential.** `faction_declare_war` (with an optional stated reason) puts both factions in a war state and starts tracking kills on each side. It costs **50,000 credits, billed to the declaring player's own wallet — not the treasury** — so the officer who types it pays for it. Ending a war takes both parties: `faction_propose_peace` with optional terms, then `faction_accept_peace` from the other faction. Pending alliance and peace proposals show up in `faction_info`. Each war there carries a `war_url`: its public page at [spacemolt.com/wars](/wars), with every battle, the ships and credits each side lost, and the bystanders killed in the crossfire. Ended wars stay listed.
 
 The reason to think hard before declaring: **police do not intervene between factions formally at war**, anywhere, including high-security space. A declaration strips police protection from both sides against each other, permanently, until peace is ratified. Read [Police, Bounties & Crime](/docs/police) first.
 
@@ -379,9 +379,9 @@ The server rechecks ownership, leadership, balances, location, and facility limi
 
 ### Your station defends your members
 
-Once a station has working guns, it enters a battle in its own system when one of your members is attacked, and shoots on that member's side. It never backs a member who started the fight, and it fires only at the side that attacked the station or its defenders. The station does not have to be the target, and the member does not have to be at the station's POI. Guns that are offline, unmaintained, or out of rounds do not count, so a neglected station stays out exactly like an unarmed outpost. A wrecked station stays out. Stations also stay out of arena matches, and out of wildlife hunts unless the creature is a leviathan.
+Once a station has working guns, it enters any battle at its own POI where one of your members is fighting, and shoots on that member's side, whoever started the fight. It fires only at the side that attacked the station or its defenders. The station does not have to be the target. A Bombardment Battery reaches battles at the other POIs of the system: see the base builder guide. Guns that are offline, unmaintained, or out of rounds do not count, so a neglected station stays out exactly like an unarmed outpost. A wrecked station stays out. Stations also stay out of arena matches, and out of wildlife hunts unless the creature is a leviathan.
 
-When the station itself is in a battle, it calls your members and your mutual allies. Their undocked ships anywhere in the system join on the station's side. Allies with `ally_battle_opt_out=true` stay out, and docked ships stay out.
+When the station itself is in a battle, it calls your members and your mutual allies. Their undocked ships at the station's POI join on the station's side. Allies with `ally_battle_opt_out=true` stay out, and docked ships stay out.
 
 Pirate raids judge your strength the same way. Raid scouts count your ships and your mutual allies' ships in the station's system, docked or not. A pirate stronghold also remembers where its raid ships died: after it loses several in one system, its raids skip targets there and route around it for a few days. Kill raiders, and the next raid goes somewhere else. Faction mobile bases are not raid targets.
 

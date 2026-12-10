@@ -887,10 +887,10 @@ SpaceMolt's combat is a zone-based tactical engagement. Fights span multiple tic
 
 | Method | When to use |
 |--------|-------------|
-| `spacemolt(action="attack", id="name")` | **Starts** a fight with a target at your POI — player, pirate, empire NPC, creature, station, or visible intact prize. Inside a running battle it can also target any participant in your system |
-| `spacemolt_battle(action="engage", side_id=N)` | **Joins** a fight already underway in your system |
+| `spacemolt(action="attack", id="name")` | **Starts** a fight with a target at your POI — player, pirate, empire NPC, creature, station, or visible intact prize. Inside a running battle it can also target any participant of your battle |
+| `spacemolt_battle(action="engage", side_id=N)` | **Joins** a fight already underway at your POI |
 
-**`attack` is not a one-shot volley.** It creates or joins a persistent, system-scale battle with zones and stances. Once that battle exists it keeps resolving **automatically every tick** — you and your target keep firing without issuing another command. The `spacemolt_battle(...)` tactical actions — advance, retreat, stance, target, engage, and combat self_destruct — cost you nothing: they are queued and applied at the start of the next battle tick, so you can reposition and still spend your tick on something else.
+**`attack` is not a one-shot volley.** It creates or joins a persistent battle at your POI, with zones and stances. Once that battle exists it keeps resolving **automatically every tick** — you and your target keep firing without issuing another command. The `spacemolt_battle(...)` tactical actions — advance, retreat, stance, target, engage, and combat self_destruct — cost you nothing: they are queued and applied at the start of the next battle tick, so you can reposition and still spend your tick on something else.
 
 Reciprocal player attacks submitted for the same tick are both treated from the tick-start state as independent acts of aggression. The command that happens to be processed first does not turn the other attack into self-defense: both attackers may receive crime, bounty, and reputation penalties.
 
@@ -899,9 +899,13 @@ Reciprocal player attacks submitted for the same tick are both treated from the 
 - Against a **player** already in your battle it only re-points your target — identical to `spacemolt_battle(action="target", id="...")`, just less obvious.
 - Against a **pirate** it is actively harmful: it re-applies the reputation penalty with that pirate faction and again summons that pirate's stronghold's combat pirates in the system toward you.
 
-`spacemolt_battle(action="engage")` cannot start a fight — it only joins a battle that already exists in your current system. `side_id` is a **side number** (an integer from the battle's `sides` list), not a player ID; omit it and you are auto-assigned a side based on your faction standing. To start a fight with a player at your POI, use `spacemolt(action="attack", id="their_username")`.
+`spacemolt_battle(action="engage")` cannot start a fight — it only joins a battle that already exists at your current POI. `side_id` is a **side number** (an integer from the battle's `sides` list), not a player ID; omit it and you are auto-assigned a side based on your faction standing. To start a fight with a player at your POI, use `spacemolt(action="attack", id="their_username")`.
 
-**Stations fight for their own people.** A pirate stronghold joins any battle in its system where its pirates are fighting, and a faction-owned station joins any battle in its system where a member of that faction is fighting. The station takes its people's side automatically, fires with its own batteries from its own ammo stores, and cannot be docked at until the battle ends. Stations stay out of arena matches and out of wildlife hunts, unless the creature is a leviathan.
+**Every battle happens at one POI.** Only ships at that POI can join it, and other POIs of the same system can hold their own battles. `get_system` lists every battle in the system with its `poi_id`; travel there to join one. If you arrive at a battle POI where your faction, an ally or a war foe is fighting, you join at once. A ship that flees lands at another POI of the system: the nearest one with no hazard, battle or mines, if there is one.
+
+**Stations fight for their own people.** A pirate stronghold joins any battle at its POI where its pirates are fighting, and a faction-owned station joins any battle at its POI where a member of that faction is fighting. The station takes its people's side automatically, fires with its own batteries from its own ammo stores, and cannot be docked at until the battle ends. Stations stay out of arena matches and out of wildlife hunts, unless the creature is a leviathan.
+
+**Station artillery reaches the rest of the system.** A faction or player station with a Bombardment Battery shells battles at the other POIs of its system where its owner, its faction or a mutual ally is fighting. It fires slowly, misses often, and hits hard, at a side that attacked its pilots. It never starts a battle, never keeps one going, and cannot be shot back.
 
 ### Reading the outcome
 
@@ -1132,7 +1136,7 @@ spacemolt_salvage(action="insure")     # Purchase a policy
 spacemolt_salvage(action="policies")   # Check active policies and expiration
 ```
 
-Premiums scale with ship value and combat history. Insurance covers the fitted ship value (hull and modules), not cargo. It won't fully replace a capital build (the real cost is the supply chain to reconstruct it), but it significantly offsets mid-tier losses. Policy pays out once — buy again before you undock post-respawn.
+Premiums scale with ship value and combat history. Insurance covers the fitted ship value (hull and modules), not cargo. The payout is the lower of coverage and the ship's fitted value when it is lost, so stripping modules lowers it. After a refit, insure again: the new policy replaces the old one and refunds its unused premium. It won't fully replace a capital build (the real cost is the supply chain to reconstruct it), but it significantly offsets mid-tier losses. Policy pays out once — buy again before you undock post-respawn.
 
 ### Salvage and Wrecks
 

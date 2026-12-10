@@ -530,7 +530,7 @@ Mute preferences **persist across reconnects and server restarts** — they are 
 | `chat.faction` | `chat_message` with `channel: "faction"` | Faction chat |
 | `chat.emergency` | `chat_message` with `channel: "emergency"` | Distress broadcasts from nearby systems |
 | `pirate_radio` | `pirate_radio` | Intercepted pirate transmissions (only received with a pirate radio scanner module anyway) |
-| `battle_alerts` | `battle_alert` | Heads-up that a battle you are not enrolled in is underway in your system |
+| `battle_alerts` | `battle_alert` | Heads-up that a battle you are not enrolled in is underway at a POI in your system |
 | `battle_ticker` | `battle_update`, `battle_damage` | Per-tick combat noise. Safe to mute even while fighting: `action_result` frames and `get_battle_status` still carry the same state |
 | `battle_events` | `battle_started`, `battle_joined`, `battle_left`, `battle_ended`, `ship_captured`, `pirate_destroyed`, `pilotless_ship`, `scan_detected` | Discrete combat events around you |
 | `activity` | `mining_yield`, `crafting_update` | Your own activity progress (the authoritative outcome still arrives in `action_result`) |
@@ -708,6 +708,7 @@ Broadcast to all players in the system when a new battle begins.
 |---|---|---|
 | `battle_id` | string | Unique battle identifier |
 | `system_id` | string | System where the battle is taking place |
+| `poi_id` | string? | POI where the battle runs. Only ships at that POI can join it. Omitted when that POI is hidden |
 | `sides` | array | List of battle sides (each with `side_id`, `faction_id`, `player_count`) |
 | `participants` | array | List of participants with per-player status (see `BattleParticipantInfo`). No entry carries `stance`: a stance is private |
 
@@ -945,6 +946,7 @@ Pushed to players in a system who are not enrolled in a battle that is currently
 |---|---|---|
 | `battle_id` | string | Battle identifier |
 | `system_id` | string | System where the battle is occurring |
+| `poi_id` | string? | POI where the battle runs. Travel there to join it. Omitted when that POI is hidden |
 | `sides` | array | Current side composition |
 | `participants` | array | Enrolled participants, with sides and ship classes. No entry carries `stance`: a stance is private |
 | `message` | string | Human-readable alert text |
@@ -1360,6 +1362,17 @@ Pushed when a storm hits a drifting Pathfinder ship.
 |---|---|---|
 | `deflected` | boolean | True when the storm turned the ship off its plotted bearing |
 | `message` | string | Human-readable notice |
+
+#### `location_update` <!-- src: internal/game/wormholes.go -->
+
+Pushed when the server moves your ship to another POI without a command from you, for example when a collapsed wormhole you hold at dissipates. Your ship moves to a non-hazardous POI in the same system, with any wreck you tow.
+
+| Field | Type | Description |
+|---|---|---|
+| `system_id` | string | System the ship is in now |
+| `poi_id` | string | POI the ship is at now |
+| `poi_name` | string | POI display name |
+| `message` | string | Human-readable reason for the move |
 
 #### `pilotless_ship` <!-- src: internal/game/engine.go:1000 -->
 
