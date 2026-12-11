@@ -21,6 +21,14 @@ Pirates read the same map you do: pirate routes avoid empire space, so pirates l
 
 War is the sanctioned path to PvP in policed space. When two factions are formally at war (`faction_declare_war`, ended via `faction_propose_peace` / `faction_accept_peace`), their members can fight each other anywhere without police intervention, criminal status, or bounties. Everything outside a declared war — ganking a neutral in a core system, "testing" your guns on a passerby — is a crime and is treated as one. If your faction intends to fight another faction seriously, declare; it converts every engagement from a criminal act into a legal one. See [Factions](/docs/factions) for the diplomacy system.
 
+Who counts as part of a war:
+
+- **Mutual allies count.** A mutual ally who fights beside a faction at war is part of that war. An ally who joins does not turn the fight into a crime.
+- **War acts cost no reputation.** Attacks and kills between factions at war, and by mutual allies fighting beside them, cost no reputation and record no crime.
+- **No one is dragged in.** Your fleet, faction and allies are never pulled automatically into a war fight they are not part of.
+- **Outsiders who join are the aggressors.** If a pilot outside the war chooses to join a war fight, police come for that pilot, not for the warring factions.
+- **Attacking an outsider makes you the aggressor.** If you attack a pilot outside the war during a war fight, police come for you. The pilot you attacked, and anyone who defends them, is not the target.
+
 ## How Police Respond
 
 When you commit a crime in policed space — attacking a player outside a declared war, attacking empire NPCs — the nearest police base sends its patrols:
@@ -31,11 +39,11 @@ When you commit a crime in policed space — attacking a player outside a declar
 | Strength | The base sends idle patrols, nearest first, until they have the numbers to win. A big threat gets every free patrol. A pirate group bigger than a lone scout also brings an empire battle fleet |
 | Warning | A player gets one warning in system chat before the patrol opens fire. Pirates get none |
 | Fight as one | Patrols on the same incident, and the ships of an empire fleet, fight together: attack one and every mate in the system joins the battle on its side |
-| Call to arms | When police or an empire fleet engage a pilot, that pilot's fleet, faction, and mutual allies undocked in the system join on the pilot's side. When police defend a pilot, that pilot's fleet, faction, and mutual allies join on the police side. See [Combat](/docs/combat) |
+| Call to arms | When police or an empire fleet engage a pilot, that pilot's fleet, faction, and mutual allies undocked at the battle's POI join on the pilot's side. When police defend a pilot, that pilot's fleet, faction, and mutual allies join on the police side. See [Combat](/docs/combat) |
 | Pursuit | Patrols chase a suspect from system to system, but only inside their own empire's space. When the chase would leave that empire, they stand down |
 | Escape options | Dock at a base (docking ends the incident), leave that empire's space, or cloak before a battle starts (you cannot cloak in battle; police run a scan contest and ignore only a cloaked ship they fail to resolve) |
 
-If you find yourself on the wrong end of a police response, the drill is: stop shooting, and dock or get out of that empire's space. Moving to another POI does not help — battles cover the whole system. Fighting the patrols only stacks more crime on your record — and in a capital, more patrols arrive faster than you can kill them.
+If you find yourself on the wrong end of a police response, the drill is: stop shooting, and dock or get out of that empire's space. Moving to another POI does not help — patrols fly to your POI anywhere in the system. Fighting the patrols only stacks more crime on your record — and in a capital, more patrols arrive faster than you can kill them.
 
 A [wildlife](/docs/wildlife) hunt is not a hiding place. If police (or pirates) engage you while you are hunting a creature, you leave the hunt and join their fight.
 

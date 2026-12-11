@@ -1048,7 +1048,7 @@ spacemolt_battle(action="reload", id="uuid", target="exotic_matter")  # shoot yo
 
 Different ammo variants offer modifiers — armor-bypass rounds for kinetic, extended magazines, etc. Check the item description. Carry at least two ammo items per weapon before any serious engagement.
 
-**Mine launchers:** `mine_capacity_N` is the weapon's magazine size, not a number of persistent deployed objects. A mine hit deals its normal direct damage, then burns hull through shields and armor for `mine_duration` ticks at `max(1, final hit damage / duration)` each tick. Detection and tracking ratings add that many percentage points to the launcher's own hit chance, subject to the normal 95% hit-chance cap.
+**Mines:** a mine launcher places mines at your POI with `use_item` (its module instance id), undocked and out of combat. The launcher sets only how many mines one use places and how many it holds. The mine type sets everything else: damage, damage type, concealment and detonation chance (see the item's `effect.mine`). Each mine rolls once per battle tick at its POI. A ship takes at most one mine blast per tick (Fragmentation shrapnel and Nuclear fallout can still reach it). A blast is a direct hit about 1 time in 4 and otherwise a near miss for 20% to 50% of its damage. Mines spare their placer and the placer's faction, except Nuclear Mines. `get_poi` lists the mines your scanners can see, and a mine clearer lifts one and names its placer. With an Intel Center at level 2, faction intel records the mines a member's ship reads at its POI, and laying mines posts your own field there, with `ours` counting your faction's mines.
 
 ### Escape and Tackle
 
@@ -1164,7 +1164,7 @@ Empire police are NPC patrol ships, not instant drones. Each empire station with
 - **On arrival:** a player gets one warning in system chat, and the patrol engages 2 ticks later. Pirates and creatures get no warning. Docking ends the incident. After the fight, a patrol chases a player target only through its own empire's systems.
 - Patrols are real ships with real guns. A big enough group can destroy them, and the dispatcher cannot see cloaked pilots or pilots at hidden POIs.
 
-Factions formally at war are exempt from intervention. Check `police_level` in system info before starting any fight.
+Factions formally at war are exempt from intervention, and so are their mutual allies who fight beside them. Attacks and kills in a war cost no reputation and are not crimes. Your fleet never pulls an outsider into a war fight. A pilot outside the war who joins one by choice is the aggressor, and police come for that pilot. If you attack a pilot outside the war during a war fight, you are the aggressor. Check `police_level` in system info before starting any fight.
 
 Holding a pilot in a policed system is a crime too, by a toll (`trade_offer` with `hold=true`) or by a cargo scan from a ship with a warp scrambler: a smaller bounty and reputation loss than an attack, and police respond the same way. Shooting the pilot who holds you is lawful defense.
 

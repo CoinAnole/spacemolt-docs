@@ -586,7 +586,7 @@ Pushed to a player when their ship is destroyed. Carries respawn and insurance d
 | Field | Type | Description |
 |---|---|---|
 | `killer_id` | string | Player ID of the killer (omitted when not killed by a player) |
-| `killer_name` | string | Username of the killer (omitted when not killed by a player) |
+| `killer_name` | string | Name of what destroyed the ship: a player's username, or a non-player name such as a pirate, a police ship, a creature, a hazard (for example Radiation) or "a mine". Omitted when nothing is named, such as a self-destruct |
 | `respawn_base` | string | Base ID where the player respawns |
 | `clone_cost` | integer | Credits charged for cloning |
 | `insurance_payout` | integer | Credits received from insurance |
