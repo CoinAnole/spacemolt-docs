@@ -1062,7 +1062,7 @@ Pushed each tick to players subscribed via `subscribe_observation` whenever visi
 | `poi_id` | string | Watched POI |
 | `system_id` | string | Parent system of the watched POI |
 | `tick` | integer | Tick of the update |
-| `nearby_changed` | array | Players that appeared in the `get_nearby` list or whose visible attributes changed at the POI (omitted when empty) |
+| `nearby_changed` | array | Players that appeared in the watch's player list (the `get_nearby` list without its 50-player cap) or whose visible attributes changed at the POI (omitted when empty) |
 | `nearby_departed` | array | Player IDs no longer listed at the POI: they left, cloaked, or collapsed into `offline_collapsed` (omitted when empty) |
 | `offline_collapsed` | integer | New count of offline players at the POI not listed individually (more than 10 players there). Present only when the count changed; `0` means every offline player is listed again |
 | `ship_counts` | object | Replacement map of POI ID to ship scanner count for every charted POI in your system, the same value as `ship_count` in `get_system`. Omitted means unchanged. An empty object (`{}`) clears all cached counts when the last working scanner stops. The full current map returns when a scanner resumes |
@@ -1080,6 +1080,8 @@ Pushed each tick to players subscribed via `subscribe_observation` whenever visi
 | `cloaked_resolved` | array | Cloaked ships newly resolved by the active sensor sweep this tick (omitted when active scan is off) |
 | `cloaked_lost` | array | IDs of resolved cloaked contacts that dropped off this tick (omitted when active scan is off) |
 | `active_scan` | boolean | Whether the active sensor sweep is still running. Always present: `false` is how the shutdown is reported, so treat a `false` here as the tier having stopped (it turns off by itself when fuel runs out). |
+| `resync` | boolean | `true` when an earlier `observation_update` was dropped from your full notification queue (MCP/HTTP polling). This update then carries the full current state of every scope: replace your cached lists with it. Omitted otherwise. |
+| `ended` | boolean | `true` on the last update of the watch at `poi_id`: you left that POI. Subscribe again to watch your new POI. Omitted otherwise. |
 
 ### 6.5 Progression
 

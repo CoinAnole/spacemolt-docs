@@ -1004,20 +1004,20 @@ Match your damage type to the enemy's defensive profile.
 | Type | vs Shields | vs Armor | Notes |
 |------|-----------|----------|-------|
 | **Kinetic** | Full | Armor x1.5 | Excellent vs shields; armor soaks it. Best when enemy has no armor. |
-| **Energy** | Reduced 25% | Bypasses 25% | Shields absorb 25% less energy; 25% of armor ignored. Consistent against any tank. |
+| **Energy** | Reduced 40% | Bypasses 25% | Shields take only 60% of energy damage; 25% of armor ignored. Strong against armor, weak against shield tanks. |
 | **Explosive** | Full | Full | 1.5× raw damage multiplier. No penetration, but pure volume. |
 | **Thermal** | Full | **Bypasses 75%** | Hard armor-cracker. Only 25% of armor is effective against thermal. |
 | **EM** | Full | Full | 50% base damage, but applies a 3-tick debuff: −30% speed, −20% damage output. Fleet-control weapon. |
 | **Void** | **Bypasses 100%** | Armor x1.5 | Ignores shields entirely. 30% lower base damage and armor resists it heavily. Hard counter to shield-stacking. |
 
-**Defense stacking and battle logs:** Typed resistance modules add within their bucket and cap at 75%. Flat damage reduction and adaptive resistance do not stack: only the strongest such module counts, capped at 75%. Damage then passes through shield-resistance skill (while shields remain), typed module resistance, and flat/adaptive module reduction in that order. The buckets apply sequentially, not as one summed percentage, and damage is truncated to an integer after each stage. `get_battle_log` shows every percentage, intermediate result, final damage, and its shield/hull split.
+**Defense stacking and battle logs:** Typed resistance modules add within their bucket and cap at 75%. Flat damage reduction and adaptive resistance do not stack: only the strongest such module counts, capped at 75%. Damage then passes through shield resistance (skill, plus Energy Shield Hardeners against energy, while shields remain), typed module resistance, and flat/adaptive module reduction in that order. The buckets apply sequentially, not as one summed percentage, and damage is truncated to an integer after each stage. `get_battle_log` shows every percentage, intermediate result, final damage, and its shield/hull split.
 
 **What to bring against each tank type:**
 
-- **Shield tank** (Voidborn-style, heavy shield buffer): Void completely bypasses shields. Without void, kinetic, explosive, or EM are reasonable — you're just depleting a big shield pool, then the hull is soft.
+- **Shield tank** (Voidborn-style, heavy shield buffer): Void completely bypasses shields. Without void, kinetic, explosive, or EM are reasonable — you're just depleting a big shield pool, then the hull is soft. Avoid energy: shields take only 60% of it.
 - **Armor tank** (Crimson-style, high armor + low shield): Thermal rips through — 75% of armor is bypassed, so only a quarter of their armor actually stops your damage. Explosive also works well.
 - **Speed tank** (fast ship, kiting): EM is your answer. The −30% speed debuff closes the speed gap; the −20% damage debuff makes their kiting less dangerous. Also: advance to close range and deny their reach.
-- **Balanced ships**: Energy or explosive are safe all-rounders.
+- **Balanced ships**: Explosive is the safe all-rounder. Energy is best once their shields are down.
 
 ### Ammunition
 
