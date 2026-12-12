@@ -1419,14 +1419,14 @@ Pushed to the diplomats or members of an affected faction when another faction's
 
 #### `faction_treaty` <!-- src: internal/handlers/treaty.go, internal/game/treaty_engine.go -->
 
-Pushed to the leader and every member with `manage_diplomacy` in each faction a treaty or declaration names, when it changes. Read the full treaty with `treaty` action `view`.
+Pushed to the leader and every member with `manage_diplomacy` in each faction a treaty or declaration names, when it changes. A proclamation names only its author, so only the author's other diplomats get it. Read the full treaty with `treaty` action `view`.
 
 | Field | Type | Description |
 |---|---|---|
-| `event` | string | What happened: `proposed`, `countered`, `signed`, `declined`, `withdrawn`, `canceled`, `expired`, `ended`, `declared`, `revoked`, `payment_missed` or `auto_signed` |
+| `event` | string | What happened: `proposed`, `countered`, `signed`, `declined`, `withdrawn`, `canceled`, `expired`, `ended`, `declared`, `revoked`, `amendment_proposed`, `amendment_countered`, `amendment_declined`, `amendment_withdrawn`, `amended`, `payment_missed`, `auto_signed` or `joined_war` (sent to the enemy when a faction joins a war against it by war pact) |
 | `treaty_id` | string | Treaty or declaration ID |
 | `kind` | string | `treaty` or `declaration` |
-| `declaration_type` | string | `war`, `grant` or `embargo` (omitted for treaties) |
+| `declaration_type` | string | `war`, `grant`, `embargo` or `proclamation` (omitted for treaties) |
 | `name` | string | Treaty name |
 | `status` | string | Status after the change: `proposed`, `active`, `ended`, `declined` or `withdrawn` |
 | `from_faction_id` | string | Faction that caused the change (omitted when the game did: expiry, tribute, auto-sign) |

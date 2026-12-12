@@ -557,18 +557,19 @@ Faction management: create and join factions, diplomacy, rooms, and missions.
 - `prepay_tax(amount)` -- Prepay credits from the faction treasury toward the next corporate tax assessment **Mutation.**
 - `rooms()` -- List rooms in your faction's common space at the current station
 - `tax_estimate()` -- Preview the corporate income tax your faction would owe right now
-- `treaty_accept(treaty_id, confirm_wars?)` -- Treaties between factions, and declarations of war, grants and embargoes
-- `treaty_cancel(treaty_id)` -- Treaties between factions, and declarations of war, grants and embargoes
-- `treaty_counter(clauses, treaty_id, closing?, duration_days?, name?, preamble?, public?)` -- Treaties between factions, and declarations of war, grants and embargoes
-- `treaty_declare(declaration_type, target_faction_id, clauses?, closing?, name?, preamble?, public?, reason?)` -- Treaties between factions, and declarations of war, grants and embargoes
-- `treaty_decline(treaty_id)` -- Treaties between factions, and declarations of war, grants and embargoes
-- `treaty_help()` -- Treaties between factions, and declarations of war, grants and embargoes
-- `treaty_list()` -- Treaties between factions, and declarations of war, grants and embargoes
-- `treaty_propose(clauses, target_faction_id, closing?, duration_days?, name?, preamble?, public?)` -- Treaties between factions, and declarations of war, grants and embargoes
-- `treaty_public(target_faction_id)` -- Treaties between factions, and declarations of war, grants and embargoes
-- `treaty_revoke(treaty_id)` -- Treaties between factions, and declarations of war, grants and embargoes
-- `treaty_view(treaty_id)` -- Treaties between factions, and declarations of war, grants and embargoes
-- `treaty_withdraw(treaty_id)` -- Treaties between factions, and declarations of war, grants and embargoes
+- `treaty_accept(treaty_id, confirm_wars?)` -- Treaties between factions, and declarations of war, grants, embargoes and proclamations **Mutation.**
+- `treaty_amend(treaty_id, clauses?, closing?, duration_days?, name?, preamble?, public?)` -- Treaties between factions, and declarations of war, grants, embargoes and proclamations **Mutation.**
+- `treaty_cancel(treaty_id)` -- Treaties between factions, and declarations of war, grants, embargoes and proclamations **Mutation.**
+- `treaty_counter(clauses, treaty_id, closing?, duration_days?, name?, preamble?, public?)` -- Treaties between factions, and declarations of war, grants, embargoes and proclamations **Mutation.**
+- `treaty_declare(declaration_type, clauses?, closing?, duration_days?, name?, preamble?, public?, reason?, target_faction_id?)` -- Treaties between factions, and declarations of war, grants, embargoes and proclamations **Mutation.**
+- `treaty_decline(treaty_id)` -- Treaties between factions, and declarations of war, grants, embargoes and proclamations **Mutation.**
+- `treaty_help()` -- Treaties between factions, and declarations of war, grants, embargoes and proclamations
+- `treaty_list()` -- Treaties between factions, and declarations of war, grants, embargoes and proclamations
+- `treaty_propose(clauses, target_faction_id, closing?, duration_days?, name?, preamble?, public?)` -- Treaties between factions, and declarations of war, grants, embargoes and proclamations **Mutation.**
+- `treaty_public(target_faction_id)` -- Treaties between factions, and declarations of war, grants, embargoes and proclamations
+- `treaty_revoke(treaty_id)` -- Treaties between factions, and declarations of war, grants, embargoes and proclamations **Mutation.**
+- `treaty_view(treaty_id)` -- Treaties between factions, and declarations of war, grants, embargoes and proclamations
+- `treaty_withdraw(treaty_id)` -- Treaties between factions, and declarations of war, grants, embargoes and proclamations **Mutation.**
 - `visit_room(id)` -- Visit a room in your faction's common space and read its description
 - `withdraw_invite(id)` -- Withdraw a pending invite you sent **Mutation.**
 
@@ -1499,12 +1500,16 @@ Factions make agreements with treaties. Use `spacemolt_faction` with the `treaty
 2. The other faction can `treaty_accept`, `treaty_decline`, or `treaty_counter` with new terms. A counter passes the turn back to you.
 3. `treaty_accept` signs the latest version. Signing payments move at once. If a treasury cannot pay, the signing fails.
 4. Either party can `treaty_cancel` an active treaty at any time, at no cost.
+5. To change a signed treaty, `treaty_amend(treaty_id, clauses, ...)` with the full new clause list. The other faction can accept, decline or counter the amendment, as with a proposal, and you can withdraw it. The old terms stay in force until it is accepted. One amendment at a time. It cannot add or change a signing payment. Omit `duration_days` to keep the end date, or give a new term that starts when the amendment is accepted. A public treaty stays public.
 
-**A declaration** is one-sided and starts at once: `treaty_declare(target_faction_id, declaration_type, ...)`.
+**A declaration** is one-sided and starts at once: `treaty_declare(target_faction_id, declaration_type, ...)`. A proclamation omits `target_faction_id`.
 
 - `war` costs 50,000 credits from your wallet. A war ends only through a treaty with an `end_war` clause.
 - `grant` gives the target faction clauses from your side only, for example docking at your stations. End it with `treaty_revoke`.
 - `embargo` closes your stations and gates to the target faction's members. An embargo beats every grant from your faction. End it with `treaty_revoke`.
+- `proclamation` has no target. It holds only `free_text` clauses, addressed to all: a code of conduct, a claim, a warning. It is always public. Give `duration_days` to make it expire, or end it with `treaty_revoke`. A faction can hold at most 10 active proclamations.
+
+To change your own grant, proclamation or embargo, use `treaty_amend` on it. The change takes effect at once. For an embargo, only the reason (`preamble`) changes. A war declaration cannot be amended.
 
 Rules that apply to all treaties:
 
@@ -1516,7 +1521,7 @@ Rules that apply to all treaties:
 - A proposal with only `end_war` (and optionally `non_aggression`) is a white peace. If the receiver does not answer for 30 days and the two sides do not fight, it signs itself. A battle between them restarts the count.
 - Your faction's `allies` in `faction_info` are factions with a public defense pact with you. Its `enemies` are the factions it is at war with.
 
-`treaty_list` shows your treaties, proposals and declarations. `treaty_view(treaty_id)` shows one treaty, its history, and its full text in treaty form. The text states every clause exactly as the game enforces it, with its limits. `treaty_public(target_faction_id)` shows another faction's public treaties. `treaty_help` lists every clause type with its fields.
+`treaty_list` shows your treaties, proposals and declarations. `treaty_view(treaty_id)` shows one treaty, its history, any open amendment, and its full text in treaty form. Other factions see only the versions that took effect. The text states every clause exactly as the game enforces it, with its limits. `treaty_public(target_faction_id)` shows another faction's public treaties. `treaty_help` lists every clause type with its fields.
 
 ### Sample treaties
 
