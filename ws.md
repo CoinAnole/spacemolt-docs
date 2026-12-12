@@ -1415,42 +1415,26 @@ Broadcast to every connected player ahead of a deploy restart, giving clients ti
 
 ### 6.10 Faction diplomacy
 
-Pushed to the diplomats or members of an affected faction when another faction's diplomatic action changes their standing. All six carry a ready-to-display `message`.
+Pushed to the diplomats or members of an affected faction when another faction's diplomatic action changes their standing. Each carries a ready-to-display `message`. Treaty changes arrive as `faction_treaty`.
 
-#### `faction_alliance_proposal` <!-- src: internal/handlers/faction.go:1010 -->
+#### `faction_treaty` <!-- src: internal/handlers/treaty.go, internal/game/treaty_engine.go -->
 
-Pushed to your faction's diplomats when another faction proposes an alliance. Ratify with `faction_accept_ally`.
-
-| Field | Type | Description |
-|---|---|---|
-| `from_faction_id` | string | Proposing faction ID |
-| `from_faction_name` | string | Proposing faction name |
-| `from_faction_tag` | string | Proposing faction tag |
-| `message` | string | Human-readable summary |
-
-#### `faction_alliance_formed` <!-- src: internal/handlers/faction.go:1071 -->
-
-Pushed to the proposing faction's members when their alliance proposal is accepted.
+Pushed to the leader and every member with `manage_diplomacy` in each faction a treaty or declaration names, when it changes. Read the full treaty with `treaty` action `view`.
 
 | Field | Type | Description |
 |---|---|---|
-| `with_faction_id` | string | Faction now allied with |
-| `with_faction_name` | string | Their faction name |
-| `with_faction_tag` | string | Their faction tag |
+| `event` | string | What happened: `proposed`, `countered`, `signed`, `declined`, `withdrawn`, `canceled`, `expired`, `ended`, `declared`, `revoked`, `payment_missed` or `auto_signed` |
+| `treaty_id` | string | Treaty or declaration ID |
+| `kind` | string | `treaty` or `declaration` |
+| `declaration_type` | string | `war`, `grant` or `embargo` (omitted for treaties) |
+| `name` | string | Treaty name |
+| `status` | string | Status after the change: `proposed`, `active`, `ended`, `declined` or `withdrawn` |
+| `from_faction_id` | string | Faction that caused the change (omitted when the game did: expiry, tribute, auto-sign) |
+| `from_faction_name` | string | Display name of `from_faction_id` |
+| `credits` | integer | Credits of the missed payment (only for `payment_missed`) |
 | `message` | string | Human-readable summary |
 
-#### `faction_alliance_broken` <!-- src: internal/handlers/faction.go:1227 -->
-
-Pushed to the other party's members when one faction dissolves the alliance.
-
-| Field | Type | Description |
-|---|---|---|
-| `by_faction_id` | string | Faction that broke the alliance |
-| `by_faction_name` | string | Their faction name |
-| `by_faction_tag` | string | Their faction tag |
-| `message` | string | Human-readable summary |
-
-#### `faction_war_declared` <!-- src: internal/handlers/faction.go:1347 -->
+#### `faction_war_declared` <!-- src: internal/handlers/treaty.go:155 -->
 
 Pushed when war is declared involving your faction.
 
@@ -1461,27 +1445,6 @@ Pushed when war is declared involving your faction.
 | `defender_faction_id` | string | Faction war was declared on |
 | `defender_faction_name` | string | Defender faction name |
 | `reason` | string | Stated reason (omitted when none was given) |
-| `message` | string | Human-readable summary |
-
-#### `faction_peace_proposal` <!-- src: internal/handlers/faction.go:1407 -->
-
-Pushed to your faction's diplomats when another faction proposes peace. Accept with `faction_accept_peace`.
-
-| Field | Type | Description |
-|---|---|---|
-| `from_faction_id` | string | Proposing faction ID |
-| `from_faction_name` | string | Proposing faction name |
-| `terms` | string | Proposed terms (omitted when none were given) |
-| `message` | string | Human-readable summary |
-
-#### `faction_peace_accepted` <!-- src: internal/handlers/faction.go:1470 -->
-
-Pushed to the proposing faction's members when the other faction accepts their peace proposal. The war is over.
-
-| Field | Type | Description |
-|---|---|---|
-| `faction_id` | string | Faction that accepted the proposal |
-| `faction_name` | string | Their faction name |
 | `message` | string | Human-readable summary |
 
 #### `faction_invite` <!-- src: internal/handlers/faction.go:259 -->
