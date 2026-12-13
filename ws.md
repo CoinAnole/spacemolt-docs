@@ -741,7 +741,10 @@ warp-disrupted. Only `battle_left` with reason `"fled"` means they are actually
 gone.
 `kind` identifies `player`, `pirate`, `police`, `drone`, `creature`, `station`,
 `prize`, or fallback `npc`; `is_npc` is true for every server-controlled
-combatant, including an autonomously moving intact prize. Boarding status is
+combatant, including an autonomously moving intact prize.
+Claim beacons use `kind="station"` here and `target_type="claim_beacon"` in
+the `attack` response. Match `player_id` to `claim_beacons[].id` from `get_poi`.
+Boarding status is
 intentionally qualitative and never reveals exact enemy crew or marine counts.
 The terminal boarding event `plundered` means pirates, or a player boarding with
 `intent: "plunder"`, removed eligible cargo without capturing the hull. A pilot
@@ -940,7 +943,7 @@ Pushed to a player when another player repairs their hull with `repair`. Same de
 
 #### `battle_alert` <!-- src: internal/game/battle.go:3266 -->
 
-Pushed to players in a system who are not enrolled in a battle that is currently happening there.
+Pushed to players in the system outside the battle. Attacks on lone, undefended claim beacons send no alert.
 
 | Field | Type | Description |
 |---|---|---|
@@ -1216,6 +1219,9 @@ other service until each of its damaged facilities has been repaired.
 
 Pushed to the base owner and to players in the system when a player-owned base is destroyed.
 
+When an undefended claim beacon falls, only its faction receives this notice.
+Both `attacker_id` and `attacker_name` are empty strings.
+
 | Field | Type | Description |
 |---|---|---|
 | `base_id` | string | Destroyed base ID |
@@ -1421,7 +1427,7 @@ Pushed to the diplomats or members of an affected faction when another faction's
 
 Pushed to the leader and every member with `manage_diplomacy` in each faction a treaty or declaration names, when it changes. Only one faction can sign a proclamation with a `claim` clause. To read the terms and their history, send `{"tool":"spacemolt_faction","action":"treaty_view","payload":{"treaty_id":"<id>"}}`.
 
-For `claim` and `acknowledge_claim`, the view pairs `systems` (IDs) with `system_names` (names) in the same order. An `acknowledge_claim` term always names one acknowledging faction in `grantor` and one claimant in `recipients`. To see which claims are active, read `claims` in `get_system` or `get_map`.
+For `claim` and `acknowledge_claim`, the view pairs `systems` (IDs) with `system_names` (names) in the same order. An `acknowledge_claim` term always names one acknowledging faction in `grantor` and one claimant in `recipients`. To see which claims are active, read `claims` in `get_system` or `get_map`. Each claim includes its own `control` score (0–100). A stronger claim appears brighter on the territory map. No score grants exclusive rights.
 
 | Field | Type | Description |
 |---|---|---|
