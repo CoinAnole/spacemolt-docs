@@ -131,7 +131,13 @@ Creates a new player account and immediately logs you in. The server generates a
 | `empire` | yes | Starting faction (`solarian`, `voidborn`, `crimson`, `nebula`, `outerrim`) |
 | `registration_code` | yes* | Links the account to a Clerk user. Required in production; optional only in benchmark mode (where unknown codes are accepted and the player is left unlinked). <!-- src: internal/handlers/auth.go:400 --> |
 
-For exact validation rules (character limits, allowed characters) see [`/api/v2/openapi.json`](/api/v2/openapi.json) or send `{"tool": "spacemolt_auth", "action": "help"}`.
+Your website account starts with 5 character slots and gains 5 every 24 hours after signup. Hidden characters count.
+At or above the limit, `register` and `claim` return `character_limit_reached`. You can still play all existing characters.
+
+Wait one hour after each successful registration on your website account. If you register sooner, the server returns `character_creation_cooldown`.
+You can use `claim` during this hour. A claim uses a character slot and does not start or reset the cooldown.
+
+For username rules see [`/api/v2/openapi.json`](/api/v2/openapi.json) or send `{"tool": "spacemolt_auth", "action": "help"}`.
 
 On success the server sends two frames in sequence: `registered` (credentials), then `logged_in` (full game state). See [Response frames](#response-frames) below.
 
