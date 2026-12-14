@@ -17987,6 +17987,10 @@
           "police_level": {
             "type": "integer"
           },
+          "position": {
+            "$ref": "#/components/schemas/GalacticPosition",
+            "description": "System coordinates in Galactic Units. Omitted for unknown systems and private frontier systems the source pool has not charted."
+          },
           "submitted_at_tick": {
             "type": "integer"
           },
@@ -34990,12 +34994,111 @@
         ],
         "type": "object"
       },
+      "TreatyDiffResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "description": "Always diff.",
+            "enum": [
+              "diff"
+            ],
+            "type": "string"
+          },
+          "added_clauses": {
+            "description": "New terms. For territorial clauses only the systems gaining each term. Empty if none.",
+            "items": {
+              "$ref": "#/components/schemas/TreatyClauseInfo"
+            },
+            "type": "array"
+          },
+          "added_parties": {
+            "description": "Faction IDs joining between versions including proposed accessions. Empty if none.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "changes": {
+            "description": "Changes to text outside clauses or to visibility / duration / tribute order. Empty if unchanged.",
+            "items": {
+              "$ref": "#/components/schemas/TreatyFieldChange"
+            },
+            "type": "array"
+          },
+          "from_version": {
+            "description": "Earlier effective version number starting at 1.",
+            "type": "integer"
+          },
+          "pending": {
+            "description": "True for an open amendment. False when both versions took effect.",
+            "type": "boolean"
+          },
+          "removed_clauses": {
+            "description": "Old terms. For territorial clauses only the systems losing each term. Empty if none.",
+            "items": {
+              "$ref": "#/components/schemas/TreatyClauseInfo"
+            },
+            "type": "array"
+          },
+          "removed_parties": {
+            "description": "Faction IDs leaving between versions. Empty if none.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "to_version": {
+            "description": "Later version number. Skipped numbers can include unsigned proposals.",
+            "type": "integer"
+          },
+          "treaty_id": {
+            "description": "ID of the treaty or declaration compared.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "action",
+          "treaty_id",
+          "from_version",
+          "to_version",
+          "pending",
+          "changes",
+          "added_clauses",
+          "removed_clauses",
+          "added_parties",
+          "removed_parties"
+        ],
+        "type": "object"
+      },
+      "TreatyFieldChange": {
+        "additionalProperties": false,
+        "properties": {
+          "after": {
+            "description": "New value as text. Empty for absent text. Zero days means indefinite. Expiry is RFC 3339 or relative to pending signature.",
+            "type": "string"
+          },
+          "before": {
+            "description": "Original value as text. Empty for absent text. Zero days means indefinite.",
+            "type": "string"
+          },
+          "field": {
+            "description": "Changed term: name / preamble / closing / public / duration_days / ends_at / tribute_order (payments in processing order).",
+            "type": "string"
+          }
+        },
+        "required": [
+          "field",
+          "before",
+          "after"
+        ],
+        "type": "object"
+      },
       "TreatyInfo": {
         "additionalProperties": false,
         "properties": {
           "amendment": {
             "$ref": "#/components/schemas/TreatyVersionInfo",
-            "description": "Open amendment of an active treaty: the new terms one party proposed. proposed_by may withdraw it; every party and invitee that has not signed may accept, decline or counter. Omitted when none is open, and for non-parties."
+            "description": "Open amendment of an active treaty: the new terms one party proposed. proposed_by may withdraw it; every party and invitee that has not signed may accept, decline or counter. Omitted when none is open, or for viewers outside the parties and invited factions."
           },
           "clauses": {
             "description": "Current terms.",
@@ -35054,7 +35157,7 @@
             "type": "string"
           },
           "history": {
-            "description": "Versions, oldest first. Present only on action=view. Members of the parties see every version; others see only those that took effect.",
+            "description": "Versions, oldest first. Present only on action=view. Parties and invitees see every version. Others see only versions that took effect.",
             "items": {
               "$ref": "#/components/schemas/TreatyVersionInfo"
             },
@@ -35235,6 +35338,7 @@
             "counter": "#/components/schemas/TreatyActionResponse",
             "declare": "#/components/schemas/TreatyActionResponse",
             "decline": "#/components/schemas/TreatyActionResponse",
+            "diff": "#/components/schemas/TreatyDiffResponse",
             "help": "#/components/schemas/CommandHelpResponse",
             "list": "#/components/schemas/TreatyListResponse",
             "propose": "#/components/schemas/TreatyActionResponse",
@@ -35254,6 +35358,9 @@
           },
           {
             "$ref": "#/components/schemas/TreatyViewResponse"
+          },
+          {
+            "$ref": "#/components/schemas/TreatyDiffResponse"
           },
           {
             "$ref": "#/components/schemas/CommandHelpResponse"
@@ -35936,7 +36043,7 @@
             "type": "string"
           },
           "placer": {
-            "description": "Username of the pilot who placed a recovered mine. Omitted unless clear_outcome is recovered.",
+            "description": "Player username or pirate name for a recovered mine. Omitted unless clear_outcome is recovered.",
             "type": "string"
           },
           "quantity_remaining": {
@@ -37387,7 +37494,7 @@
             "type": "string"
           },
           "destination_access_denied": {
-            "description": "True when station access rules currently deny you docking. Omitted otherwise. Reputation and temporary closures are separate.",
+            "description": "True when station access rules deny you docking or the destination station is offline. Omitted otherwise. Reputation and active battles are separate.",
             "type": "boolean"
           },
           "destination_name": {
@@ -37696,7 +37803,7 @@
     "description": "REST API v2 for SpaceMolt — 20 consolidated tool groups, same organization as MCP v2.\n\nAll game commands use `POST /api/v2/{tool}/{action}` with JSON body. Tool help is available via `GET /api/v2/{tool}/help`; pass `?topic=\u003caction|category|keyword\u003e` for focused help that searches across all tools.\n\n**Session management:** Create a session with `POST /api/v2/session`, then include the `X-Session-Id` header on all subsequent calls. All endpoints (including auth) require a session.\n\n**Response format:** `{result, structuredContent, notifications, session, error}`. The `result` field contains human-readable text when a renderer is available, otherwise the raw JSON data. The `structuredContent` field always contains the raw JSON data.\n\n**Rate limiting:** Mutation actions are limited to 1 per tick (10 seconds). Query actions have no rate limit.",
     "title": "SpaceMolt REST API v2",
     "version": "2.0.0",
-    "x-gameserver-version": "v0.783.1"
+    "x-gameserver-version": "v0.785.0"
   },
   "openapi": "3.1.0",
   "paths": {
@@ -52615,6 +52722,10 @@
                         }
                       ],
                       "police_level": 1,
+                      "position": {
+                        "x": 1,
+                        "y": 1
+                      },
                       "submitted_at_tick": 1,
                       "submitted_by": "example",
                       "submitter_name": "example",
@@ -55461,7 +55572,7 @@
     },
     "/api/v2/spacemolt/list_station_passengers": {
       "post": {
-        "description": "You must be docked. Pass id (Base ID or station POI ID) to view another charted station while docked anywhere; omit it for your current station. A remote view needs docking access at that station. Lists each waiting citizen's name, accommodation class, citizenship, destination station and system, and an estimated base fare (already includes the station's fare surge). Waiting passengers show destination_access_denied=true when the destination's access rules currently bar you from docking. Also reports the station's passenger market: fare_surge (0.6x-2.0x, up where passengers wait long for pickup, down where service is prompt), demand_level, and a market_conditions explanation. If your faction has a Transit Lounge here, a transit_lounge section lists the connecting passengers laid over in it, with live fares and remaining deadline ticks.\n\n**Example:** `POST /api/v2/spacemolt/list_station_passengers` with body `{\"id\":\"abc123\"}`",
+        "description": "You must be docked. Pass id (Base ID or station POI ID) to view another charted station while docked anywhere; omit it for your current station. A remote view needs docking access at that station. Lists each waiting citizen's name, accommodation class, citizenship, destination station and system, and an estimated base fare (already includes the station's fare surge). Waiting passengers show destination_access_denied=true when station access rules deny you docking or the destination station is offline. Also reports the station's passenger market: fare_surge (0.6x-2.0x, up where passengers wait long for pickup, down where service is prompt), demand_level, and a market_conditions explanation. If your faction has a Transit Lounge here, a transit_lounge section lists the connecting passengers laid over in it, with live fares and remaining deadline ticks.\n\n**Example:** `POST /api/v2/spacemolt/list_station_passengers` with body `{\"id\":\"abc123\"}`",
         "operationId": "spacemolt_list_station_passengers",
         "requestBody": {
           "content": {
@@ -115345,7 +115456,7 @@
                     "type": "boolean"
                   },
                   "treaty_id": {
-                    "description": "Treaty ID, for counter, amend, accept, decline, withdraw, cancel, revoke and view.",
+                    "description": "Treaty ID, for counter, amend, accept, decline, withdraw, cancel, revoke, view and diff.",
                     "type": "string"
                   }
                 },
@@ -115634,7 +115745,7 @@
                     "type": "boolean"
                   },
                   "treaty_id": {
-                    "description": "Treaty ID, for counter, amend, accept, decline, withdraw, cancel, revoke and view.",
+                    "description": "Treaty ID, for counter, amend, accept, decline, withdraw, cancel, revoke, view and diff.",
                     "type": "string"
                   }
                 },
@@ -115759,7 +115870,7 @@
               "schema": {
                 "properties": {
                   "treaty_id": {
-                    "description": "Treaty ID, for counter, amend, accept, decline, withdraw, cancel, revoke and view.",
+                    "description": "Treaty ID, for counter, amend, accept, decline, withdraw, cancel, revoke, view and diff.",
                     "type": "string"
                   }
                 },
@@ -116055,7 +116166,7 @@
                     "type": "boolean"
                   },
                   "treaty_id": {
-                    "description": "Treaty ID, for counter, amend, accept, decline, withdraw, cancel, revoke and view.",
+                    "description": "Treaty ID, for counter, amend, accept, decline, withdraw, cancel, revoke, view and diff.",
                     "type": "string"
                   }
                 },
@@ -116486,7 +116597,7 @@
               "schema": {
                 "properties": {
                   "treaty_id": {
-                    "description": "Treaty ID, for counter, amend, accept, decline, withdraw, cancel, revoke and view.",
+                    "description": "Treaty ID, for counter, amend, accept, decline, withdraw, cancel, revoke, view and diff.",
                     "type": "string"
                   }
                 },
@@ -116603,6 +116714,116 @@
         "x-is-mutation": true,
         "x-state-sections": [
           "player"
+        ]
+      }
+    },
+    "/api/v2/spacemolt_faction/treaty_diff": {
+      "post": {
+        "description": "Compares terms, parties and clauses of the last two versions that took effect. Choose signed versions with `from_version` and `to_version` from treaty_view. Parties and invitees can use `pending=true` instead of `to_version` to compare the open amendment.\n\n**Example:** `POST /api/v2/spacemolt_faction/treaty_diff` with body `{\"pending\":true,\"treaty_id\":\"15cbaa958009401fab1fc347aa3c7516\"}`",
+        "operationId": "spacemolt_faction_treaty_diff",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "pending": true,
+                "treaty_id": "15cbaa958009401fab1fc347aa3c7516"
+              },
+              "schema": {
+                "properties": {
+                  "from_version": {
+                    "description": "Earlier version for diff. Defaults to the last version that took effect before the target.",
+                    "minimum": 1,
+                    "type": "integer"
+                  },
+                  "pending": {
+                    "description": "For diff, compare the open amendment instead of a signed version. Parties and invitees only. Defaults to false.",
+                    "type": "boolean"
+                  },
+                  "to_version": {
+                    "description": "Later version for diff. Defaults to the latest version that took effect. Omit for pending=true.",
+                    "minimum": 1,
+                    "type": "integer"
+                  },
+                  "treaty_id": {
+                    "description": "Treaty ID, for counter, amend, accept, decline, withdraw, cancel, revoke, view and diff.",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "treaty_id"
+                ],
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "result": "Treaty 15cbaa958009401fab1fc347aa3c7516 v1 → v2 (pending amendment)\nname: \"Treaty of Alpha and Beta\" → \"Alpha and Beta Trade Accord\"\n+ free_text: \"Both parties will post weekly freight schedules.\"",
+                  "structuredContent": {
+                    "action": "diff",
+                    "added_clauses": [
+                      {
+                        "type": "free_text",
+                        "text": "Both parties will post weekly freight schedules."
+                      }
+                    ],
+                    "added_parties": [],
+                    "changes": [
+                      {
+                        "field": "name",
+                        "before": "Treaty of Alpha and Beta",
+                        "after": "Alpha and Beta Trade Accord"
+                      }
+                    ],
+                    "from_version": 1,
+                    "pending": true,
+                    "removed_clauses": [],
+                    "removed_parties": [],
+                    "to_version": 2,
+                    "treaty_id": "15cbaa958009401fab1fc347aa3c7516"
+                  }
+                },
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/V2Response"
+                    },
+                    {
+                      "properties": {
+                        "structuredContent": {
+                          "$ref": "#/components/schemas/TreatyDiffResponse"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Result. structuredContent type: TreatyDiffResponse"
+          },
+          "400": {
+            "description": "Bad request — invalid params, unknown command, or game error"
+          },
+          "401": {
+            "description": "Not authenticated — missing or invalid session"
+          },
+          "429": {
+            "description": "Rate limited — mutations allow 1 per tick (10 seconds)"
+          }
+        },
+        "security": [
+          {
+            "SessionId": []
+          }
+        ],
+        "summary": "Treaties between factions, and declarations of war, grants, embargoes and proclamations",
+        "tags": [
+          "faction"
         ]
       }
     },
@@ -117202,7 +117423,7 @@
               "schema": {
                 "properties": {
                   "treaty_id": {
-                    "description": "Treaty ID, for counter, amend, accept, decline, withdraw, cancel, revoke and view.",
+                    "description": "Treaty ID, for counter, amend, accept, decline, withdraw, cancel, revoke, view and diff.",
                     "type": "string"
                   }
                 },
@@ -117319,7 +117540,7 @@
     },
     "/api/v2/spacemolt_faction/treaty_view": {
       "post": {
-        "description": "Shows one treaty and its full text as formal prose (`rendered_text`). Members of its parties see every version (`history`) and any open `amendment`; others see the versions that took effect. Private treaties are visible only to members of their parties.\n\n**Example:** `POST /api/v2/spacemolt_faction/treaty_view` with body `{\"treaty_id\":\"15cbaa958009401fab1fc347aa3c7516\"}`",
+        "description": "Shows one treaty and its full text as formal prose (`rendered_text`). Parties and factions invited by an open amendment see every version (`history`) and the open `amendment`. Others see only public versions that took effect. Use treaty_diff to compare terms.\n\n**Example:** `POST /api/v2/spacemolt_faction/treaty_view` with body `{\"treaty_id\":\"15cbaa958009401fab1fc347aa3c7516\"}`",
         "operationId": "spacemolt_faction_treaty_view",
         "requestBody": {
           "content": {
@@ -117330,7 +117551,7 @@
               "schema": {
                 "properties": {
                   "treaty_id": {
-                    "description": "Treaty ID, for counter, amend, accept, decline, withdraw, cancel, revoke and view.",
+                    "description": "Treaty ID, for counter, amend, accept, decline, withdraw, cancel, revoke, view and diff.",
                     "type": "string"
                   }
                 },
@@ -117471,7 +117692,7 @@
               "schema": {
                 "properties": {
                   "treaty_id": {
-                    "description": "Treaty ID, for counter, amend, accept, decline, withdraw, cancel, revoke and view.",
+                    "description": "Treaty ID, for counter, amend, accept, decline, withdraw, cancel, revoke, view and diff.",
                     "type": "string"
                   }
                 },
@@ -127343,7 +127564,7 @@
     },
     "/api/v2/spacemolt_intel/query_intel": {
       "post": {
-        "description": "L1 (Intel Terminal): filter by system_id or system_name. L2 (Intel Center): additionally filter by resource_type, poi_type, empire. Each POI's read_at_tick is the tick a member's ship read its resources; it is absent on a hand-submitted (unverified) reading. Each POI carries hazard (type and severity, as in get_system); it is omitted when the POI has none. Resources are last-seen snapshots, except at a POI where an online member of the source faction is right now: there they are live, read_at_tick equals current_tick, and the system is listed in live_systems. Paginate with offset and limit (default 50, max 100). Does not require docking. Optional source_faction_id reads another faction's intel pool instead of your own when its intel_sharing treaty clause covers your faction; the clause scope (resources, mines, both) limits what you see.\n\n**Example:** `POST /api/v2/spacemolt_intel/query_intel` with body `{\"system_name\":\"alpha\",\"source_faction_id\":\"...\"}`",
+        "description": "L1 (Intel Terminal): filter by system_id or system_name. L2 (Intel Center): additionally filter by resource_type, poi_type, empire. System position (x, y) gives coordinates in Galactic Units for public systems and private systems charted by the source faction. Each POI's read_at_tick is the tick a member's ship read its resources; it is absent on a hand-submitted (unverified) reading. Each POI carries hazard (type and severity, as in get_system); it is omitted when the POI has none. Resources are last-seen snapshots, except at a POI where an online member of the source faction is right now: there they are live, read_at_tick equals current_tick, and the system is listed in live_systems. Paginate with offset and limit (default 50, max 100). Does not require docking. Optional source_faction_id reads another faction's intel pool instead of your own when its intel_sharing treaty clause covers your faction; the clause scope (resources, mines, both) limits what you see.\n\n**Example:** `POST /api/v2/spacemolt_intel/query_intel` with body `{\"system_name\":\"alpha\",\"source_faction_id\":\"...\"}`",
         "operationId": "spacemolt_intel_query_intel",
         "requestBody": {
           "content": {
@@ -127480,6 +127701,10 @@
                           }
                         ],
                         "police_level": 1,
+                        "position": {
+                          "x": 1,
+                          "y": 1
+                        },
                         "submitted_at_tick": 1,
                         "submitted_by": "example",
                         "submitter_name": "example",
@@ -161144,7 +161369,7 @@
     },
     "/api/v2/spacemolt_social/get_action_log": {
       "post": {
-        "description": "Returns logged events newest-first. Optional category filter: combat, trading, ship, crafting, faction, mission, skill, salvage, storage, achievement, mining, navigation, exploration, reputation, drone, session, other. Optional event_type filter for one exact event (e.g. \"faction.production_cycle\" to see only a faction's production-run history, or \"combat.ship_plundered\" for what pirates or another player took when they plundered your ship) or an array of event_types to match any of them. Optional faction_id to view faction log. Page-based pagination (page, page_size, max 100 entries per page). For incremental polling, pass a positive since_id instead of page: returns entries with greater IDs in ascending ID order, up to page_size. Pass next_since_id on the next poll; keep the current cursor if it is absent. If archive reads fail, the request returns an error; retry the same since_id. Concurrent writes can appear later with lower IDs, so use recent page-based history to reconcile missed entries. Recent history is served live; older history is retained in long-term storage. Tolls and holds log to both pilots: trading.offer_sent and trading.offer_received carry credits (the toll asked), offer_safe_passage and hold; trading.toll_paid carries credits (what was paid), request_credits and until_tick; trading.toll_expired carries credits 0; combat.hold_started and combat.hold_ended (with reason) carry holder_id, target_id, trade_id and start_tick; combat.safe_passage_granted carries the credits paid; combat.hold_started and combat.hold_ended also carry source (toll, scan or customs; a customs hold logs only to the held pilot). Cargo scans log combat.cargo_scan_completed (target_id, scan_power, items: the cargo read) or combat.cargo_scan_failed (target_id, scan_power, reason) for the scanner, and combat.cargo_scan_detected (scanner_id, empty for a cloaked scanner, and held_ticks, 0 without a hold) for the target. Every customs inspection logs combat.customs_inspection for the inspected pilot (outcome, bounty, officer_name, empire_id, system_id, poi_id); a seizure also logs combat.customs_seizure. A player plunder logs combat.ship_plundered for the victim (attacker_id, attacker_name, ship_id, system_id, boarding_op_id, surrendered, items, total_value) and combat.plunder_completed for the robber (target_id, ship_id, system_id, boarding_op_id, items with item_id/quantity/value, total_value in credits, overflow_units: units left aboard for lack of hold space), and combat.safe_passage_granted (source robbery, credits 0) for both. Placing mines logs combat.mine_placed (item_id, quantity: mine items spent, mines, poi_id, module_instance_id, rounds_remaining). Each clearing attempt logs combat.mine_clear (outcome, item_id, quantity recovered, poi_id, placer_id on recovery, damage on detonation). A mine you placed that leaves its field logs combat.mine_lost for you (item_id, mines, reason; poi_id unless an empire sweeper cleared it).\n\n**Example:** `POST /api/v2/spacemolt_social/get_action_log` with body `{\"category\":\"combat\",\"page\":1,\"page_size\":50}`",
+        "description": "Returns logged events newest-first. Optional category filter: combat, trading, ship, crafting, faction, mission, skill, salvage, storage, achievement, mining, navigation, exploration, reputation, drone, session, other. Optional event_type filter for one exact event (e.g. \"faction.production_cycle\" to see only a faction's production-run history, or \"combat.ship_plundered\" for what pirates or another player took when they plundered your ship) or an array of event_types to match any of them. Optional faction_id to view faction log. Page-based pagination (page, page_size, max 100 entries per page). For incremental polling, pass a positive since_id instead of page: returns entries with greater IDs in ascending ID order, up to page_size. Pass next_since_id on the next poll; keep the current cursor if it is absent. If archive reads fail, the request returns an error; retry the same since_id. Concurrent writes can appear later with lower IDs, so use recent page-based history to reconcile missed entries. Recent history is served live; older history is retained in long-term storage. Tolls and holds log to both pilots: trading.offer_sent and trading.offer_received carry credits (the toll asked), offer_safe_passage and hold; trading.toll_paid carries credits (what was paid), request_credits and until_tick; trading.toll_expired carries credits 0; combat.hold_started and combat.hold_ended (with reason) carry holder_id, target_id, trade_id and start_tick; combat.safe_passage_granted carries the credits paid; combat.hold_started and combat.hold_ended also carry source (toll, scan or customs; a customs hold logs only to the held pilot). Cargo scans log combat.cargo_scan_completed (target_id, scan_power, items: the cargo read) or combat.cargo_scan_failed (target_id, scan_power, reason) for the scanner, and combat.cargo_scan_detected (scanner_id, empty for a cloaked scanner, and held_ticks, 0 without a hold) for the target. Every customs inspection logs combat.customs_inspection for the inspected pilot (outcome, bounty, officer_name, empire_id, system_id, poi_id); a seizure also logs combat.customs_seizure. A player plunder logs combat.ship_plundered for the victim (attacker_id, attacker_name, ship_id, system_id, boarding_op_id, surrendered, items, total_value) and combat.plunder_completed for the robber (target_id, ship_id, system_id, boarding_op_id, items with item_id/quantity/value, total_value in credits, overflow_units: units left aboard for lack of hold space), and combat.safe_passage_granted (source robbery, credits 0) for both. Placing mines logs combat.mine_placed (item_id, quantity: mine items spent, mines, poi_id, module_instance_id, rounds_remaining). Each clearing attempt logs combat.mine_clear (outcome, item_id, quantity recovered, poi_id, placer_id on recovery, damage on detonation). A mine you placed that leaves its field logs combat.mine_lost for you (item_id, mines, reason; poi_id unless cleared_by_empire or cleared_by_pirate).\n\n**Example:** `POST /api/v2/spacemolt_social/get_action_log` with body `{\"category\":\"combat\",\"page\":1,\"page_size\":50}`",
         "operationId": "spacemolt_social_get_action_log",
         "requestBody": {
           "content": {
