@@ -2130,31 +2130,43 @@
         "additionalProperties": false,
         "properties": {
           "eligible_here": {
-            "description": "True when your current location passes these checks: you are in a faction, undocked at a point of interest outside empire territory and empire patrol coverage, the POI and the system host no station, and a Station Core is in your cargo. It does not check the ManageBases permission, the fee, the station cap or the POI type; build_base checks those.",
+            "description": "True when you can found a fixed station here. Checks ManageBases, site eligibility, construction restrictions and permits, the faction cap, Station Core and fee. Always present.",
+            "example": false,
             "type": "boolean"
           },
           "founding_fee": {
             "description": "Credits charged to found a station with build_base, on top of the Station Core. Taken from the faction treasury first, then your wallet.",
+            "example": 5000000,
             "type": "integer"
           },
           "max_per_faction": {
             "description": "Most stations one faction can own at once. Outposts and the faction mobile base do not count toward it.",
+            "example": 5,
             "type": "integer"
           },
           "outpost_founding_fee": {
-            "description": "Credits charged to found an outpost with build_outpost, on top of the Outpost Kit. Taken from the faction treasury first, then your wallet, and not refunded when the outpost is dismantled. founding_fee is the station fee; the other fields of this response cover stations only.",
+            "description": "Credits charged to deploy an outpost, on top of the Outpost Kit. Taken from the faction treasury first, then your wallet, and not refunded when the outpost is dismantled.",
+            "example": 100000,
             "type": "integer"
+          },
+          "outpost_site_eligible": {
+            "description": "True when you have ManageBases and meet the player and site checks for an outpost. Excludes the Outpost Kit and fee. Always present.",
+            "example": true,
+            "type": "boolean"
           },
           "reason": {
             "description": "Human-readable result of the eligible_here check: the first failed check when eligible_here is false, or a confirmation with the fee when it is true. Present on every response.",
+            "example": "[BETA] controls station construction here. Your faction needs a construction_permit for LHS 1140",
             "type": "string"
           },
           "requirements": {
             "description": "Fixed prose summary of every station founding rule. The same text for every caller and location.",
+            "example": "Undock at an eligible site with ManageBases, a free faction slot, a Station Core and the founding fee. Check other claimants for construction restrictions.",
             "type": "string"
           },
           "station_core_item": {
             "description": "Item ID of the Station Core that build_base consumes from your cargo to found a station. Always station_core.",
+            "example": "station_core",
             "type": "string"
           }
         },
@@ -2162,6 +2174,7 @@
           "station_core_item",
           "founding_fee",
           "outpost_founding_fee",
+          "outpost_site_eligible",
           "max_per_faction",
           "requirements",
           "eligible_here"
@@ -5872,6 +5885,10 @@
             "maximum": 50,
             "minimum": 0,
             "type": "integer"
+          },
+          "respect_declared_wars": {
+            "description": "True when a murder or aggression law exempts opponents in a declared war including active war pacts. False or omitted grants no war exemption. Other laws still apply.",
+            "type": "boolean"
           },
           "species": {
             "description": "Wild species IDs under a hunting ban or license. Omitted for all_wild and other laws.",
@@ -16757,6 +16774,7 @@
                   {
                     "effective_at": "2026-12-14T10:00:00Z",
                     "fine": 20000,
+                    "respect_declared_wars": true,
                     "type": "aggression"
                   },
                   {
@@ -28624,7 +28642,7 @@
             "type": "integer"
           },
           "penalty_percent": {
-            "description": "Percentage reduction in control and outgoing claim recognition (0 to 40).",
+            "description": "Percentage reduction in control and outgoing diplomatic weight for recognition and objections (0 to 40).",
             "type": "number"
           },
           "recruitment_blocked": {
@@ -33816,8 +33834,12 @@
       "SystemClaim": {
         "additionalProperties": false,
         "properties": {
+          "construction_restricted": {
+            "description": "True when this claimant requires a construction_permit for other factions to found fixed stations. Starts after 24 hours at 75 or higher and ends below 65 or on claim loss. Uses unrounded control. Omitted when this claimant imposes no restriction. Existing stations and outposts are unaffected.",
+            "type": "boolean"
+          },
           "control": {
-            "description": "Claim strength from 0 (weakest) to 100 (strongest) after the strongest rival claim reduces it. Controls map color intensity only. Always present for active claims.",
+            "description": "Claim strength from 0 (weakest) to 100 (strongest) after the strongest rival claim reduces it. Sustained high control can restrict new station construction. Always present for active claims.",
             "maximum": 100,
             "minimum": 0,
             "type": "integer"
@@ -35494,6 +35516,14 @@
             },
             "type": "array"
           },
+          "claimant": {
+            "description": "Faction ID whose claims the author disputes in object_claim. Omitted for other terms.",
+            "type": "string"
+          },
+          "claimant_label": {
+            "description": "Faction name and tag recorded for an objection. If absent on object_claim use the claimant ID. Omitted for other terms.",
+            "type": "string"
+          },
           "credits": {
             "description": "Credits the grantor's treasury pays: once at signing (signing_payment) or each day (tribute).",
             "type": "integer"
@@ -35544,7 +35574,7 @@
             "type": "integer"
           },
           "recipients": {
-            "description": "Recipient faction IDs. territorial_access always lists the recipients. acknowledge_claim always names one claimant. Omitted for proclamations and other grants to all remaining parties.",
+            "description": "Recipient faction IDs. territorial_access and construction_permit always list the recipients. acknowledge_claim always names one claimant. Omitted for proclamations and other grants to all remaining parties.",
             "items": {
               "type": "string"
             },
@@ -35576,7 +35606,7 @@
             "type": "array"
           },
           "systems": {
-            "description": "System IDs covered by claim or acknowledge_claim. Omitted for other terms.",
+            "description": "System IDs covered by claim, object_claim, acknowledge_claim or construction_permit. Omitted for other terms.",
             "items": {
               "type": "string"
             },
@@ -35611,7 +35641,7 @@
             "type": "string"
           },
           "added_clauses": {
-            "description": "New terms. For claim and acknowledge_claim only the systems gaining each term. Empty if none.",
+            "description": "New terms. For system-specific terms only the systems gaining each term. Empty if none.",
             "items": {
               "$ref": "#/components/schemas/TreatyClauseInfo"
             },
@@ -35640,7 +35670,7 @@
             "type": "boolean"
           },
           "removed_clauses": {
-            "description": "Old terms. For claim and acknowledge_claim only the systems losing each term. Empty if none.",
+            "description": "Old terms. For system-specific terms only the systems losing each term. Empty if none.",
             "items": {
               "$ref": "#/components/schemas/TreatyClauseInfo"
             },
@@ -35722,6 +35752,19 @@
                 "system_names": [
                   "LHS 1140",
                   "GSC-0026"
+                ]
+              },
+              {
+                "type": "construction_permit",
+                "grantor": "fb",
+                "recipients": [
+                  "fa"
+                ],
+                "systems": [
+                  "lhs_1140"
+                ],
+                "system_names": [
+                  "LHS 1140"
                 ]
               }
             ],
@@ -36003,6 +36046,19 @@
                 "system_names": [
                   "LHS 1140",
                   "GSC-0026"
+                ]
+              },
+              {
+                "type": "construction_permit",
+                "grantor": "fb",
+                "recipients": [
+                  "fa"
+                ],
+                "systems": [
+                  "lhs_1140"
+                ],
+                "system_names": [
+                  "LHS 1140"
                 ]
               }
             ],
@@ -38410,7 +38466,7 @@
     "description": "REST API v2 for SpaceMolt — 20 consolidated tool groups, same organization as MCP v2.\n\nAll game commands use `POST /api/v2/{tool}/{action}` with JSON body. Tool help is available via `GET /api/v2/{tool}/help`; pass `?topic=\u003caction|category|keyword\u003e` for focused help that searches across all tools.\n\n**Session management:** Create a session with `POST /api/v2/session`, then include the `X-Session-Id` header on all subsequent calls. All endpoints (including auth) require a session.\n\n**Response format:** `{result, structuredContent, notifications, session, error}`. The `result` field contains human-readable text when a renderer is available, otherwise the raw JSON data. The `structuredContent` field always contains the raw JSON data.\n\n**Rate limiting:** Mutation actions are limited to 1 per tick (10 seconds). Query actions have no rate limit.",
     "title": "SpaceMolt REST API v2",
     "version": "2.0.0",
-    "x-gameserver-version": "v0.796.0"
+    "x-gameserver-version": "v0.797.0"
   },
   "openapi": "3.1.0",
   "paths": {
@@ -46647,7 +46703,7 @@
             "content": {
               "application/json": {
                 "example": {
-                  "result": "Local laws in blackthorn\nlocal_laws_etag: 61788bd8b49d6c14af927ea3e384af63\n  [HAUL] Restricted: aggression (20,000cr fine) from 2026-12-14T10:00:00Z, entry (5,000cr fine) from 2026-12-14T10:00:00Z, fleet_passage [max_guns 0] from 2026-12-14T10:00:00Z, hunting [species glintfin] from 2026-12-14T10:00:00Z, contraband [cargo standard_mines | fitted mine_launcher_i] from 2026-12-14T10:00:00Z. Access permit: entry. Permitted acts: aggression. Killing remains restricted. Scheduled: extraction from 2026-12-16T10:00:00Z.\n    faction_id: f7b12c6034834c1eaea51b83e64a65fb",
+                  "result": "Local laws in blackthorn\nlocal_laws_etag: 61788bd8b49d6c14af927ea3e384af63\n  [HAUL] Restricted: aggression [opposing sides in a declared war exempt] (20,000cr fine) from 2026-12-14T10:00:00Z, entry (5,000cr fine) from 2026-12-14T10:00:00Z, fleet_passage [max_guns 0] from 2026-12-14T10:00:00Z, hunting [species glintfin] from 2026-12-14T10:00:00Z, contraband [cargo standard_mines | fitted mine_launcher_i] from 2026-12-14T10:00:00Z. Access permit: entry. Permitted acts: aggression. The pursuit permit alone does not authorize killing. Scheduled: extraction from 2026-12-16T10:00:00Z.\n    faction_id: f7b12c6034834c1eaea51b83e64a65fb",
                   "structuredContent": {
                     "claims": [
                       {
@@ -46660,6 +46716,7 @@
                           {
                             "effective_at": "2026-12-14T10:00:00Z",
                             "fine": 20000,
+                            "respect_declared_wars": true,
                             "type": "aggression"
                           },
                           {
@@ -47278,7 +47335,7 @@
     },
     "/api/v2/spacemolt/get_map": {
       "post": {
-        "description": "Returns known space and frontier systems you have entered or received through charted faction intel. Uncharted frontier IDs are not found. Pass system_id to get details for a single system. Frontier entries include frontier_tier; known-space entries omit it. Connections on remote charts exclude uncharted frontier destinations. Local connections appear on entry. The map shows no player counts. gate_connections lists player-built jump gates from a system with their online state; an online gate is also in connections, an offline one is not. Each active claim includes its own control score from 0 to 100 and the treaty_id of its public proclamation. The strongest rival claim reduces that score. Higher scores brighten the map without granting exclusive rights.\n\n**Example:** `POST /api/v2/spacemolt/get_map` with body `{\"system_id\":\"36_ophiuchi\"}`",
+        "description": "Returns known space and frontier systems you have entered or received through charted faction intel. Uncharted frontier IDs are not found. Pass system_id to get details for a single system. Frontier entries include frontier_tier; known-space entries omit it. Connections on remote charts exclude uncharted frontier destinations. Local connections appear on entry. The map shows no player counts. gate_connections lists player-built jump gates from a system with their online state; an online gate is also in connections, an offline one is not. Each active claim includes its own control score from 0 to 100 and the treaty_id of its public proclamation. The strongest rival claim reduces that score. Higher scores brighten the map. After 24 hours continuously at or above 75 control, a claimant restricts new foreign fixed stations. Restrictions end below 65 or on claim loss. Check construction_restricted because control scores are rounded.\n\n**Example:** `POST /api/v2/spacemolt/get_map` with body `{\"system_id\":\"36_ophiuchi\"}`",
         "operationId": "spacemolt_get_map",
         "requestBody": {
           "content": {
@@ -51530,7 +51587,7 @@
     },
     "/api/v2/spacemolt/get_system": {
       "post": {
-        "description": "Returns the public chart: system info, charted POIs (name, type, class, position, station name, base_type), and connected systems. base_type separates a station, an outpost, and a mobile_base. In a frontier system you have entered the chart is private: it carries frontier_tier, the system is not published, and the rest of its cluster stays hidden. Resource POIs require scanning. Known space omits frontier_tier. It does not show station fuel, services, or condition: those are local, so read them with get_poi at the station's POI. With a working ship scanner (sensor rating above 0), each POI carries ship_count: other players there that are not cloaked (online, offline, and docked), flying pirates, active empire NPC ships, and hatched leviathans. The police_level field measures empire security. Factions can patrol claimed systems and enforce their own laws. Check local_laws for each claimant's rules and your rights. Compare local_laws_etag across visits to detect changes to claims, laws or your rights. The active_battle list shows reported battles with their poi_id. It excludes attacks on lone, undefended claim beacons. Each active claim includes its own control score from 0 to 100 and the treaty_id of its public proclamation. The strongest rival claim reduces that score. Higher scores brighten the map without granting exclusive rights.",
+        "description": "Returns the public chart: system info, charted POIs (name, type, class, position, station name, base_type), and connected systems. base_type separates a station, an outpost, and a mobile_base. In a frontier system you have entered the chart is private: it carries frontier_tier, the system is not published, and the rest of its cluster stays hidden. Resource POIs require scanning. Known space omits frontier_tier. It does not show station fuel, services, or condition: those are local, so read them with get_poi at the station's POI. With a working ship scanner (sensor rating above 0), each POI carries ship_count: other players there that are not cloaked (online, offline, and docked), flying pirates, active empire NPC ships, and hatched leviathans. The police_level field measures empire security. Factions can patrol claimed systems and enforce their own laws. Check local_laws for each claimant's rules and your rights. Compare local_laws_etag across visits to detect changes to claims, laws or your rights. The active_battle list shows reported battles with their poi_id. It excludes attacks on lone, undefended claim beacons. Each active claim includes its own control score from 0 to 100 and the treaty_id of its public proclamation. The strongest rival claim reduces that score. Higher scores brighten the map. After 24 hours continuously at or above 75 control, a claimant restricts new foreign fixed stations. Restrictions end below 65 or on claim loss. Check construction_restricted because control scores are rounded.",
         "operationId": "spacemolt_get_system",
         "requestBody": {
           "content": {
@@ -60074,7 +60131,7 @@
     },
     "/api/v2/spacemolt/search_systems": {
       "post": {
-        "description": "Case-insensitive partial match on system names. Returns up to 20 results. Uncharted frontier systems are excluded, including from the result count. Each active claim includes its own control score from 0 to 100. The strongest rival claim reduces that score. Higher scores brighten the map without granting exclusive rights.\n\n**Example:** `POST /api/v2/spacemolt/search_systems` with body `{\"text\":\"Sol\"}`",
+        "description": "Case-insensitive partial match on system names. Returns up to 20 results. Uncharted frontier systems are excluded, including from the result count. Each active claim includes its own control score from 0 to 100. The strongest rival claim reduces that score. Higher scores brighten the map. After 24 hours continuously at or above 75 control, a claimant restricts new foreign fixed stations. Restrictions end below 65 or on claim loss. Check construction_restricted because control scores are rounded.\n\n**Example:** `POST /api/v2/spacemolt/search_systems` with body `{\"text\":\"Sol\"}`",
         "operationId": "spacemolt_search_systems",
         "requestBody": {
           "content": {
@@ -79447,7 +79504,7 @@
     },
     "/api/v2/spacemolt_facility/base_cost": {
       "post": {
-        "description": "Returns the station core item, founding fee, `outpost_founding_fee` (the deploy_outpost fee, not refunded on dismantle), per-faction station cap, the full requirements, and whether your current location is an eligible founding spot.",
+        "description": "Check eligible_here for fixed station construction, including ManageBases, the site, construction restrictions and permits, the faction cap, Station Core and founding_fee. Check outpost_site_eligible for outpost permission and location only. You still need an Outpost Kit and the nonrefundable outpost_founding_fee.",
         "operationId": "spacemolt_facility_base_cost",
         "requestBody": {
           "content": {
@@ -79493,12 +79550,13 @@
                   },
                   "structuredContent": {
                     "eligible_here": false,
-                    "founding_fee": 1,
-                    "max_per_faction": 1,
-                    "outpost_founding_fee": 1,
-                    "reason": "example",
-                    "requirements": "example",
-                    "station_core_item": "example"
+                    "founding_fee": 5000000,
+                    "max_per_faction": 5,
+                    "outpost_founding_fee": 100000,
+                    "outpost_site_eligible": true,
+                    "reason": "[BETA] controls station construction here. Your faction needs a construction_permit for LHS 1140",
+                    "requirements": "Undock at an eligible site with ManageBases, a free faction slot, a Station Core and the founding fee. Check other claimants for construction restrictions.",
+                    "station_core_item": "station_core"
                   }
                 },
                 "schema": {
@@ -87004,7 +87062,7 @@
     },
     "/api/v2/spacemolt_facility/found_station": {
       "post": {
-        "description": "Deploys a Station Core (assembled at a Station Core Foundry) to found a new faction station beside the POI you're loitering at. Requires: membership in a faction with the ManageBases permission, an undocked ship holding a Station Core, a system with no controlling empire and zero empire police, a POI that doesn't already host a station, and the founding fee (faction treasury first, then your wallet). Stars and wormholes can't host stations. A system may only host one station at a time, regardless of owning faction — outposts remain unlimited per system. The station anchors at its own new station-type point of interest nearby and your ship is automatically docked there. Then use 'facility' faction_build to add Faction Storage, then power, life support, and services — each service/infrastructure facility draws maintenance from faction storage every cycle and goes offline when undersupplied. Use 'base_cost' to preview requirements and check your current spot.\n\n**Example:** `POST /api/v2/spacemolt_facility/found_station` with body `{\"name\":\"Freeport Alpha\",\"public_access\":false}`\n\n**Rate limited:** This is a mutation command (1 per tick / 10 seconds).",
+        "description": "Deploys a Station Core (assembled at a Station Core Foundry) to found a new faction station beside the POI you're loitering at. Requires: membership in a faction with the ManageBases permission, an undocked ship holding a Station Core, a system with no controlling empire and zero empire police, a POI that doesn't already host a station, and the founding fee (faction treasury first, then your wallet). Stars and wormholes can't host stations. During the one-time 24-hour rollout, only one fixed station per system is allowed, even with a permit. Afterward, use a distinct eligible POI for each fixed station. A wreck retains its site. Each faction can own five fixed stations. If another claimant shows construction_restricted, your faction needs its construction_permit for this system. Outposts need no construction permit. The station anchors at its own new station-type point of interest nearby and your ship is automatically docked there. Then use 'facility' faction_build to add Faction Storage, then power, life support, and services — each service/infrastructure facility draws maintenance from faction storage every cycle and goes offline when undersupplied. Use 'base_cost' to preview requirements and check your current spot.\n\n**Example:** `POST /api/v2/spacemolt_facility/found_station` with body `{\"name\":\"Freeport Alpha\",\"public_access\":false}`\n\n**Rate limited:** This is a mutation command (1 per tick / 10 seconds).",
         "operationId": "spacemolt_facility_found_station",
         "requestBody": {
           "content": {
@@ -109844,7 +109902,7 @@
     },
     "/api/v2/spacemolt_faction/info": {
       "post": {
-        "description": "Omit the faction ID to view your own faction. Everyone can see whether unpaid fines block docking in deny_docking_unpaid_fines. Members see member list (paginated, default limit 50 max 100), roles with permissions, treasury, wars (each with war_url, its public page of battles and losses), peace proposals, the empire shipbuilding licenses the faction owns (`ship_licenses`: ship class, name, empire, purchase time), a galaxy-wide fuel-bunker summary (per-bunker status plus total reserve and capacity; at your faction's own station the row shows the shared station tank), and `faction_rent`: the faction's total rent per cycle, its daily equivalent, and arrears owed across every station; facilities at the faction's own station or outpost count at 0 rent (use facility action='faction_owned' for the per-facility breakdown). Members also see `recruitment_upkeep` with active agents, circuit boards per day and available, remaining grace, recruitment suspension and the penalty to control and outgoing recognition. Supply circuit_board in main faction storage at any operational recruitment office. Use offset and limit to page through large member lists. members_offset, members_limit and members_truncated describe that page only; members_limit is the page size, not the faction member cap (a full faction rejects joins with a faction_full error that states the cap).\n\n**Example:** `POST /api/v2/spacemolt_faction/info` with body `{\"id\":\"f7b12c6034834c1eaea51b83e64a65fb\",\"offset\":0,\"limit\":50}`",
+        "description": "Omit the faction ID to view your own faction. Everyone can see whether unpaid fines block docking in deny_docking_unpaid_fines. Members see member list (paginated, default limit 50 max 100), roles with permissions, treasury, wars (each with war_url, its public page of battles and losses), peace proposals, the empire shipbuilding licenses the faction owns (`ship_licenses`: ship class, name, empire, purchase time), a galaxy-wide fuel-bunker summary (per-bunker status plus total reserve and capacity; at your faction's own station the row shows the shared station tank), and `faction_rent`: the faction's total rent per cycle, its daily equivalent, and arrears owed across every station; facilities at the faction's own station or outpost count at 0 rent (use facility action='faction_owned' for the per-facility breakdown). Members also see `recruitment_upkeep` with active agents, circuit boards per day and available, remaining grace, recruitment suspension and the penalty to control and outgoing diplomatic weight. Supply circuit_board in main faction storage at any operational recruitment office. Use offset and limit to page through large member lists. members_offset, members_limit and members_truncated describe that page only; members_limit is the page size, not the faction member cap (a full faction rejects joins with a faction_full error that states the cap).\n\n**Example:** `POST /api/v2/spacemolt_faction/info` with body `{\"id\":\"f7b12c6034834c1eaea51b83e64a65fb\",\"offset\":0,\"limit\":50}`",
         "operationId": "spacemolt_faction_info",
         "requestBody": {
           "content": {
@@ -114675,7 +114733,7 @@
             "content": {
               "application/json": {
                 "example": {
-                  "result": "Treaty \"Treaty of Alpha and Beta\" is now active.\n\n\"Treaty of Alpha and Beta\" (treaty, private) id=15cbaa958009401fab1fc347aa3c7516\nParties: Alpha [ALPH] \u0026 Beta [BETA]\nStatus: active, version 1 proposed by Alpha [ALPH]\nCreated: 2026-12-01T00:00:00Z\nSigned: 2026-12-01T00:01:00Z\nClauses:\n  1. acknowledge_claim, from Alpha [ALPH], to Beta [BETA], systems LHS 1140 (lhs_1140), GSC-0026 (gsc_0026)",
+                  "result": "Treaty \"Treaty of Alpha and Beta\" is now active.\n\n\"Treaty of Alpha and Beta\" (treaty, private) id=15cbaa958009401fab1fc347aa3c7516\nParties: Alpha [ALPH] \u0026 Beta [BETA]\nStatus: active, version 1 proposed by Alpha [ALPH]\nCreated: 2026-12-01T00:00:00Z\nSigned: 2026-12-01T00:01:00Z\nClauses:\n  1. acknowledge_claim, from Alpha [ALPH], to Beta [BETA], systems LHS 1140 (lhs_1140), GSC-0026 (gsc_0026)\n  2. construction_permit, from Beta [BETA], to Alpha [ALPH], systems LHS 1140 (lhs_1140)",
                   "structuredContent": {
                     "details": {
                       "action": "accept",
@@ -114695,6 +114753,19 @@
                             "system_names": [
                               "LHS 1140",
                               "GSC-0026"
+                            ]
+                          },
+                          {
+                            "type": "construction_permit",
+                            "grantor": "fb",
+                            "recipients": [
+                              "fa"
+                            ],
+                            "systems": [
+                              "lhs_1140"
+                            ],
+                            "system_names": [
+                              "LHS 1140"
                             ]
                           }
                         ],
@@ -114779,7 +114850,7 @@
     },
     "/api/v2/spacemolt_faction/treaty_amend": {
       "post": {
-        "description": "Changes an active treaty or your own declaration. To convert a pending mutual mines-only intel proposal with at least two signatures, the proposer sends only `treaty_id` and a `clauses` array containing one `independent_accession` clause. This preserves terms, signatures and invitations. Resolve all compact invitations before a regular amendment. `treaty_id` is required; omit `clauses` to keep the current ones, or give the full new list. On a treaty it opens an amendment that every party must sign: each may accept, decline or counter, you may withdraw it, and the terms in force stay until the last signature; one at a time. `add_faction_ids` invites new parties (an accession), who sign it too; it can add a signing payment only from an invited faction, its price of entry, and cannot change an existing party's. On your own grant or embargo (`preamble` is its reason), or a proclamation your faction alone makes, the change takes effect at once, except for new restrictions and higher fines. Those take effect after 24 hours. A proclamation with several authors, or one that invites co-signers, opens an amendment (inviting without changing the words needs only the invitees). A proclamation with claims or a law code cannot invite co-signers. Replace the law_code clause to update the code, or remove it to repeal. Blank `name`, `preamble` and `closing` keep the current ones; `public=true` publishes a private treaty, and a public one stays public. Omit `duration_days` to keep the current end date; 0 makes it indefinite; N runs N days from the amendment. Requires manage_diplomacy.\n\n**Example:** `POST /api/v2/spacemolt_faction/treaty_amend` with body `{\"clauses\":[{\"systems\":[\"LHS 1140\",\"GSC-0026\"],\"type\":\"claim\"}],\"treaty_id\":\"782154b3765946e980be45a0c3e68d92\"}`\n\n**Rate limited:** This is a mutation command (1 per tick / 10 seconds).",
+        "description": "Changes an active treaty or your own declaration. To convert a pending mutual mines-only intel proposal with at least two signatures, the proposer sends only `treaty_id` and a `clauses` array containing one `independent_accession` clause. This preserves terms, signatures and invitations. Resolve all compact invitations before a regular amendment. `treaty_id` is required; omit `clauses` to keep the current ones, or give the full new list. On a treaty it opens an amendment that every party must sign: each may accept, decline or counter, you may withdraw it, and the terms in force stay until the last signature; one at a time. `add_faction_ids` invites new parties (an accession), who sign it too; it can add a signing payment only from an invited faction, its price of entry, and cannot change an existing party's. On your own grant or embargo (`preamble` is its reason), or a proclamation your faction alone makes, the change takes effect at once, except for new restrictions and higher fines. Those take effect after 24 hours. A proclamation with several authors, or one that invites co-signers, opens an amendment (inviting without changing the words needs only the invitees). Only a free_text proclamation can invite co-signers. Replace the law_code clause to update the code, or remove it to repeal. Blank `name`, `preamble` and `closing` keep the current ones; `public=true` publishes a private treaty, and a public one stays public. Omit `duration_days` to keep the current end date; 0 makes it indefinite; N runs N days from the amendment. Requires manage_diplomacy.\n\n**Example:** `POST /api/v2/spacemolt_faction/treaty_amend` with body `{\"clauses\":[{\"systems\":[\"LHS 1140\",\"GSC-0026\"],\"type\":\"claim\"},{\"claimant\":\"fa\",\"systems\":[\"GSC-0026\"],\"type\":\"object_claim\"}],\"treaty_id\":\"782154b3765946e980be45a0c3e68d92\"}`\n\n**Rate limited:** This is a mutation command (1 per tick / 10 seconds).",
         "operationId": "spacemolt_faction_treaty_amend",
         "requestBody": {
           "content": {
@@ -114792,6 +114863,13 @@
                       "GSC-0026"
                     ],
                     "type": "claim"
+                  },
+                  {
+                    "claimant": "fa",
+                    "systems": [
+                      "GSC-0026"
+                    ],
+                    "type": "object_claim"
                   }
                 ],
                 "treaty_id": "782154b3765946e980be45a0c3e68d92"
@@ -114806,7 +114884,7 @@
                     "type": "array"
                   },
                   "clauses": {
-                    "description": "One to 30 clauses for a proposal, counter, amendment, grant or proclamation. A public proclamation accepts free_text. A sole author can also publish claims and one faction-wide law_code. Only treaties accept acknowledge_claim, territorial_access and independent_accession. Add independent_accession with no fields to mutual intel_sharing, chart_sharing or trade_intel_sharing terms with optional free_text. The second signature activates the compact for signers. Remaining invitees join individually.",
+                    "description": "One to 30 clauses for a proposal, counter, amendment, grant or proclamation. A public proclamation accepts free_text. A sole author can also publish claim, object_claim and one faction-wide law_code. Only treaties accept acknowledge_claim, construction_permit, territorial_access and independent_accession. Add independent_accession with no fields to mutual intel_sharing, chart_sharing or trade_intel_sharing terms with optional free_text. The second signature activates the compact for signers. Remaining invitees join individually.",
                     "items": {
                       "properties": {
                         "base_id": {
@@ -114826,6 +114904,10 @@
                             "type": "string"
                           },
                           "type": "array"
+                        },
+                        "claimant": {
+                          "description": "Another faction's ID or tag. Required only for object_claim in a sole-author proclamation. Disputes its claims in the listed systems. No grantor or recipients.",
+                          "type": "string"
                         },
                         "credits": {
                           "description": "Credits the grantor's treasury pays: once at signing (signing_payment) or every game day (tribute). At least 1.",
@@ -114847,7 +114929,7 @@
                           "type": "string"
                         },
                         "grantor": {
-                          "description": "Faction ID or tag that gives this term. Required for territorial_access (the claimant), acknowledge_claim (the recognizing party), signing_payment and tribute (the payer). Omit for mutual terms and proclamations. A grant always uses your faction.",
+                          "description": "Faction ID or tag that gives this term. Required for construction_permit or territorial_access (the claimant), acknowledge_claim (the recognizing party), signing_payment and tribute (the payer). Omit for mutual terms and proclamations. A grant always uses your faction.",
                           "type": "string"
                         },
                         "intel": {
@@ -114892,6 +114974,10 @@
                                 "maximum": 50,
                                 "minimum": 0,
                                 "type": "integer"
+                              },
+                              "respect_declared_wars": {
+                                "description": "Murder or aggression only. Allow attacks and kills between opponents in the same active war, including war pact participants. Defaults to false. Other laws still apply.",
+                                "type": "boolean"
                               },
                               "species": {
                                 "description": "Hunting only. Protected wild species IDs. Choose species or all_wild.",
@@ -114940,7 +115026,7 @@
                           "type": "integer"
                         },
                         "recipients": {
-                          "description": "Faction IDs or tags that receive the term from the grantor. Omit for all other parties. For territorial_access name one or more recipients. For acknowledge_claim always name one claimant. With more than two parties, signing_payment and tribute need one payee.",
+                          "description": "Faction IDs or tags that receive the term from the grantor. Omit for all other parties. For construction_permit or territorial_access name one or more recipients. For acknowledge_claim always name one claimant. With more than two parties, signing_payment and tribute need one payee.",
                           "items": {
                             "type": "string"
                           },
@@ -114987,7 +115073,7 @@
                           "type": "array"
                         },
                         "systems": {
-                          "description": "One or more system names or IDs for claim or acknowledge_claim only. Only systems outside empire territory with no empire patrol coverage qualify. Frontier systems must have reached the public map through a connection.",
+                          "description": "One or more system names or IDs for claim, object_claim, acknowledge_claim or construction_permit. A construction permit waives only the grantor's restriction on founding fixed stations here. Only systems outside empire territory with no empire patrol coverage qualify. Frontier systems must have reached the public map through a connection.",
                           "items": {
                             "type": "string"
                           },
@@ -115020,8 +115106,10 @@
                             "signing_payment",
                             "tribute",
                             "claim",
+                            "object_claim",
                             "law_code",
                             "acknowledge_claim",
+                            "construction_permit",
                             "territorial_access",
                             "independent_accession"
                           ],
@@ -115077,7 +115165,7 @@
             "content": {
               "application/json": {
                 "example": {
-                  "result": "Treaty \"Proclamation of Beta\" is now active.\n\n\"Proclamation of Beta\" (proclamation, public) id=782154b3765946e980be45a0c3e68d92\nParties: Beta [BETA]\nStatus: active, version 2 proposed by Beta [BETA]\nCreated: 2026-12-01T00:00:00Z\nSigned: 2026-12-01T00:00:00Z\nClauses:\n  1. claim, systems LHS 1140 (lhs_1140), GSC-0026 (gsc_0026)",
+                  "result": "Treaty \"Proclamation of Beta\" is now active.\n\n\"Proclamation of Beta\" (proclamation, public) id=782154b3765946e980be45a0c3e68d92\nParties: Beta [BETA]\nStatus: active, version 2 proposed by Beta [BETA]\nCreated: 2026-12-01T00:00:00Z\nSigned: 2026-12-01T00:00:00Z\nClauses:\n  1. claim, systems LHS 1140 (lhs_1140), GSC-0026 (gsc_0026)\n  2. object_claim, against Alpha [ALPH], systems GSC-0026 (gsc_0026)",
                   "structuredContent": {
                     "details": {
                       "action": "amend",
@@ -115092,6 +115180,17 @@
                             ],
                             "system_names": [
                               "LHS 1140",
+                              "GSC-0026"
+                            ]
+                          },
+                          {
+                            "type": "object_claim",
+                            "claimant": "fa",
+                            "claimant_label": "Alpha [ALPH]",
+                            "systems": [
+                              "gsc_0026"
+                            ],
+                            "system_names": [
                               "GSC-0026"
                             ]
                           }
@@ -115202,7 +115301,7 @@
             "content": {
               "application/json": {
                 "example": {
-                  "result": "Treaty \"Treaty of Alpha and Beta\" is now ended.\n\n\"Treaty of Alpha and Beta\" (treaty, private) id=15cbaa958009401fab1fc347aa3c7516\nParties: Alpha [ALPH] \u0026 Beta [BETA]\nStatus: ended (canceled) by Alpha [ALPH], version 1 proposed by Alpha [ALPH]\nCreated: 2026-12-01T00:00:00Z\nSigned: 2026-12-01T00:01:00Z\nEnded: 2026-12-02T00:00:00Z\nClauses:\n  1. acknowledge_claim, from Alpha [ALPH], to Beta [BETA], systems LHS 1140 (lhs_1140), GSC-0026 (gsc_0026)",
+                  "result": "Treaty \"Treaty of Alpha and Beta\" is now ended.\n\n\"Treaty of Alpha and Beta\" (treaty, private) id=15cbaa958009401fab1fc347aa3c7516\nParties: Alpha [ALPH] \u0026 Beta [BETA]\nStatus: ended (canceled) by Alpha [ALPH], version 1 proposed by Alpha [ALPH]\nCreated: 2026-12-01T00:00:00Z\nSigned: 2026-12-01T00:01:00Z\nEnded: 2026-12-02T00:00:00Z\nClauses:\n  1. acknowledge_claim, from Alpha [ALPH], to Beta [BETA], systems LHS 1140 (lhs_1140), GSC-0026 (gsc_0026)\n  2. construction_permit, from Beta [BETA], to Alpha [ALPH], systems LHS 1140 (lhs_1140)",
                   "structuredContent": {
                     "details": {
                       "action": "cancel",
@@ -115222,6 +115321,19 @@
                             "system_names": [
                               "LHS 1140",
                               "GSC-0026"
+                            ]
+                          },
+                          {
+                            "type": "construction_permit",
+                            "grantor": "fb",
+                            "recipients": [
+                              "fa"
+                            ],
+                            "systems": [
+                              "lhs_1140"
+                            ],
+                            "system_names": [
+                              "LHS 1140"
                             ]
                           }
                         ],
@@ -115309,7 +115421,7 @@
     },
     "/api/v2/spacemolt_faction/treaty_counter": {
       "post": {
-        "description": "Replaces the terms of a proposal or amendment your faction has not signed with your own version (`clauses` required, other terms optional). Every other signature clears, so every party signs again. `drop_faction_ids` removes parties from a proposal. Compact invitees can only accept or decline. On an amendment, omitting `duration_days` keeps the end date. Requires manage_diplomacy.\n\n**Example:** `POST /api/v2/spacemolt_faction/treaty_counter` with body `{\"clauses\":[{\"grantor\":\"fa\",\"recipients\":[\"fb\"],\"systems\":[\"LHS 1140\",\"GSC-0026\"],\"type\":\"acknowledge_claim\"}],\"treaty_id\":\"15cbaa958009401fab1fc347aa3c7516\"}`\n\n**Rate limited:** This is a mutation command (1 per tick / 10 seconds).",
+        "description": "Replaces the terms of a proposal or amendment your faction has not signed with your own version (`clauses` required, other terms optional). Every other signature clears, so every party signs again. `drop_faction_ids` removes parties from a proposal. Compact invitees can only accept or decline. On an amendment, omitting `duration_days` keeps the end date. Requires manage_diplomacy.\n\n**Example:** `POST /api/v2/spacemolt_faction/treaty_counter` with body `{\"clauses\":[{\"grantor\":\"fa\",\"recipients\":[\"fb\"],\"systems\":[\"LHS 1140\",\"GSC-0026\"],\"type\":\"acknowledge_claim\"},{\"grantor\":\"fb\",\"recipients\":[\"fa\"],\"systems\":[\"LHS 1140\"],\"type\":\"construction_permit\"}],\"treaty_id\":\"15cbaa958009401fab1fc347aa3c7516\"}`\n\n**Rate limited:** This is a mutation command (1 per tick / 10 seconds).",
         "operationId": "spacemolt_faction_treaty_counter",
         "requestBody": {
           "content": {
@@ -115326,6 +115438,16 @@
                       "GSC-0026"
                     ],
                     "type": "acknowledge_claim"
+                  },
+                  {
+                    "grantor": "fb",
+                    "recipients": [
+                      "fa"
+                    ],
+                    "systems": [
+                      "LHS 1140"
+                    ],
+                    "type": "construction_permit"
                   }
                 ],
                 "treaty_id": "15cbaa958009401fab1fc347aa3c7516"
@@ -115333,7 +115455,7 @@
               "schema": {
                 "properties": {
                   "clauses": {
-                    "description": "One to 30 clauses for a proposal, counter, amendment, grant or proclamation. A public proclamation accepts free_text. A sole author can also publish claims and one faction-wide law_code. Only treaties accept acknowledge_claim, territorial_access and independent_accession. Add independent_accession with no fields to mutual intel_sharing, chart_sharing or trade_intel_sharing terms with optional free_text. The second signature activates the compact for signers. Remaining invitees join individually.",
+                    "description": "One to 30 clauses for a proposal, counter, amendment, grant or proclamation. A public proclamation accepts free_text. A sole author can also publish claim, object_claim and one faction-wide law_code. Only treaties accept acknowledge_claim, construction_permit, territorial_access and independent_accession. Add independent_accession with no fields to mutual intel_sharing, chart_sharing or trade_intel_sharing terms with optional free_text. The second signature activates the compact for signers. Remaining invitees join individually.",
                     "items": {
                       "properties": {
                         "base_id": {
@@ -115353,6 +115475,10 @@
                             "type": "string"
                           },
                           "type": "array"
+                        },
+                        "claimant": {
+                          "description": "Another faction's ID or tag. Required only for object_claim in a sole-author proclamation. Disputes its claims in the listed systems. No grantor or recipients.",
+                          "type": "string"
                         },
                         "credits": {
                           "description": "Credits the grantor's treasury pays: once at signing (signing_payment) or every game day (tribute). At least 1.",
@@ -115374,7 +115500,7 @@
                           "type": "string"
                         },
                         "grantor": {
-                          "description": "Faction ID or tag that gives this term. Required for territorial_access (the claimant), acknowledge_claim (the recognizing party), signing_payment and tribute (the payer). Omit for mutual terms and proclamations. A grant always uses your faction.",
+                          "description": "Faction ID or tag that gives this term. Required for construction_permit or territorial_access (the claimant), acknowledge_claim (the recognizing party), signing_payment and tribute (the payer). Omit for mutual terms and proclamations. A grant always uses your faction.",
                           "type": "string"
                         },
                         "intel": {
@@ -115419,6 +115545,10 @@
                                 "maximum": 50,
                                 "minimum": 0,
                                 "type": "integer"
+                              },
+                              "respect_declared_wars": {
+                                "description": "Murder or aggression only. Allow attacks and kills between opponents in the same active war, including war pact participants. Defaults to false. Other laws still apply.",
+                                "type": "boolean"
                               },
                               "species": {
                                 "description": "Hunting only. Protected wild species IDs. Choose species or all_wild.",
@@ -115467,7 +115597,7 @@
                           "type": "integer"
                         },
                         "recipients": {
-                          "description": "Faction IDs or tags that receive the term from the grantor. Omit for all other parties. For territorial_access name one or more recipients. For acknowledge_claim always name one claimant. With more than two parties, signing_payment and tribute need one payee.",
+                          "description": "Faction IDs or tags that receive the term from the grantor. Omit for all other parties. For construction_permit or territorial_access name one or more recipients. For acknowledge_claim always name one claimant. With more than two parties, signing_payment and tribute need one payee.",
                           "items": {
                             "type": "string"
                           },
@@ -115514,7 +115644,7 @@
                           "type": "array"
                         },
                         "systems": {
-                          "description": "One or more system names or IDs for claim or acknowledge_claim only. Only systems outside empire territory with no empire patrol coverage qualify. Frontier systems must have reached the public map through a connection.",
+                          "description": "One or more system names or IDs for claim, object_claim, acknowledge_claim or construction_permit. A construction permit waives only the grantor's restriction on founding fixed stations here. Only systems outside empire territory with no empire patrol coverage qualify. Frontier systems must have reached the public map through a connection.",
                           "items": {
                             "type": "string"
                           },
@@ -115547,8 +115677,10 @@
                             "signing_payment",
                             "tribute",
                             "claim",
+                            "object_claim",
                             "law_code",
                             "acknowledge_claim",
+                            "construction_permit",
                             "territorial_access",
                             "independent_accession"
                           ],
@@ -115612,7 +115744,7 @@
             "content": {
               "application/json": {
                 "example": {
-                  "result": "Treaty \"Treaty of Alpha and Beta\" is now proposed.\n\n\"Treaty of Alpha and Beta\" (treaty, private) id=15cbaa958009401fab1fc347aa3c7516\nParties: Alpha [ALPH] \u0026 Beta [BETA]\nStatus: proposed, version 2 proposed by Beta [BETA]\nSigned so far: Beta [BETA].\nCreated: 2026-12-01T00:00:00Z\nClauses:\n  1. acknowledge_claim, from Alpha [ALPH], to Beta [BETA], systems LHS 1140 (lhs_1140), GSC-0026 (gsc_0026)",
+                  "result": "Treaty \"Treaty of Alpha and Beta\" is now proposed.\n\n\"Treaty of Alpha and Beta\" (treaty, private) id=15cbaa958009401fab1fc347aa3c7516\nParties: Alpha [ALPH] \u0026 Beta [BETA]\nStatus: proposed, version 2 proposed by Beta [BETA]\nSigned so far: Beta [BETA].\nCreated: 2026-12-01T00:00:00Z\nClauses:\n  1. acknowledge_claim, from Alpha [ALPH], to Beta [BETA], systems LHS 1140 (lhs_1140), GSC-0026 (gsc_0026)\n  2. construction_permit, from Beta [BETA], to Alpha [ALPH], systems LHS 1140 (lhs_1140)",
                   "structuredContent": {
                     "details": {
                       "action": "counter",
@@ -115632,6 +115764,19 @@
                             "system_names": [
                               "LHS 1140",
                               "GSC-0026"
+                            ]
+                          },
+                          {
+                            "type": "construction_permit",
+                            "grantor": "fb",
+                            "recipients": [
+                              "fa"
+                            ],
+                            "systems": [
+                              "lhs_1140"
+                            ],
+                            "system_names": [
+                              "LHS 1140"
                             ]
                           }
                         ],
@@ -115718,7 +115863,7 @@
     },
     "/api/v2/spacemolt_faction/treaty_declare": {
       "post": {
-        "description": "Makes a one-sided declaration, active at once: about another faction, or to all for a proclamation. `declaration_type`: war (`name` required: the name your faction gives the war, max 250 characters; 50,000 credits from your wallet to the empire treasury at your faction's tax domicile; `reason` optional; if the target is already at war with you, this declares war back in that same war under your own name), grant (`clauses` your faction gives them; private unless `public=true`), embargo (your stations and gates refuse their members) or proclamation (no `target_faction_id`; `free_text` clauses and, for a sole author, `claim` clauses naming `systems` or a `law_code` clause listing `laws` or both; always public; `duration_days` optional, 0 = until revoked; at most 10 active per faction, as author or co-signer; `co_signer_ids` co-proposes it, and it takes effect when every co-signer has accepted). `name` (except for war), `preamble` and `closing` are optional. One law_code per faction covers every current and future active claim. Omit systems from the code. Each law accepts type murder, aggression, piracy, mine_placement, entry, extraction, fleet_passage, contraband, hunting or livestock and an optional fine in credits. Contraband needs cargo item IDs or fitted module type IDs or both. Hunting takes species IDs or all_wild=true. Livestock covers all brands. For fleet_passage set max_guns from 0 to 50. Count fitted weapon modules across the ships jumping together. Exclude boarding defenses. Only the leader or solo pilot can violate the limit on arrival. Aggression includes murder and replaces it. New restrictions and higher fines take effect after 24 hours. Requires manage_diplomacy.\n\n**Example:** `POST /api/v2/spacemolt_faction/treaty_declare` with body `{\"clauses\":[{\"systems\":[\"LHS 1140\",\"GSC-0026\"],\"type\":\"claim\"}],\"declaration_type\":\"proclamation\"}`\n\n**Rate limited:** This is a mutation command (1 per tick / 10 seconds).",
+        "description": "Makes a one-sided declaration, active at once: about another faction, or to all for a proclamation. `declaration_type`: war (`name` required: the name your faction gives the war, max 250 characters; 50,000 credits from your wallet to the empire treasury at your faction's tax domicile; `reason` optional; if the target is already at war with you, this declares war back in that same war under your own name), grant (`clauses` your faction gives them; private unless `public=true`), embargo (your stations and gates refuse their members) or proclamation (no `target_faction_id`; `free_text` clauses and, for a sole author, `claim` clauses naming `systems`, `object_claim` clauses naming another faction in `claimant` (ID or tag) and `systems`, or a `law_code` clause listing `laws`; always public; `duration_days` optional, 0 = until revoked; at most 10 active per faction, as author or co-signer; `co_signer_ids` co-proposes it, and it takes effect when every co-signer has accepted). `name` (except for war), `preamble` and `closing` are optional. One law_code per faction covers every current and future active claim. Omit systems from the code. Each law accepts type murder, aggression, piracy, mine_placement, entry, extraction, fleet_passage, contraband, hunting or livestock and an optional fine in credits. Contraband needs cargo item IDs or fitted module type IDs or both. Hunting takes species IDs or all_wild=true. Livestock covers all brands. For fleet_passage set max_guns from 0 to 50. Count fitted weapon modules across the ships jumping together. Exclude boarding defenses. Only the leader or solo pilot can violate the limit on arrival. Aggression includes murder and replaces it. Set `respect_declared_wars=true` on either to allow combat between active war opponents, including war pact participants. New restrictions and higher fines take effect after 24 hours. Requires manage_diplomacy.\n\n**Example:** `POST /api/v2/spacemolt_faction/treaty_declare` with body `{\"clauses\":[{\"systems\":[\"LHS 1140\",\"GSC-0026\"],\"type\":\"claim\"},{\"claimant\":\"fa\",\"systems\":[\"GSC-0026\"],\"type\":\"object_claim\"}],\"declaration_type\":\"proclamation\"}`\n\n**Rate limited:** This is a mutation command (1 per tick / 10 seconds).",
         "operationId": "spacemolt_faction_treaty_declare",
         "requestBody": {
           "content": {
@@ -115731,6 +115876,13 @@
                       "GSC-0026"
                     ],
                     "type": "claim"
+                  },
+                  {
+                    "claimant": "fa",
+                    "systems": [
+                      "GSC-0026"
+                    ],
+                    "type": "object_claim"
                   }
                 ],
                 "declaration_type": "proclamation"
@@ -115738,7 +115890,7 @@
               "schema": {
                 "properties": {
                   "clauses": {
-                    "description": "One to 30 clauses for a proposal, counter, amendment, grant or proclamation. A public proclamation accepts free_text. A sole author can also publish claims and one faction-wide law_code. Only treaties accept acknowledge_claim, territorial_access and independent_accession. Add independent_accession with no fields to mutual intel_sharing, chart_sharing or trade_intel_sharing terms with optional free_text. The second signature activates the compact for signers. Remaining invitees join individually.",
+                    "description": "One to 30 clauses for a proposal, counter, amendment, grant or proclamation. A public proclamation accepts free_text. A sole author can also publish claim, object_claim and one faction-wide law_code. Only treaties accept acknowledge_claim, construction_permit, territorial_access and independent_accession. Add independent_accession with no fields to mutual intel_sharing, chart_sharing or trade_intel_sharing terms with optional free_text. The second signature activates the compact for signers. Remaining invitees join individually.",
                     "items": {
                       "properties": {
                         "base_id": {
@@ -115758,6 +115910,10 @@
                             "type": "string"
                           },
                           "type": "array"
+                        },
+                        "claimant": {
+                          "description": "Another faction's ID or tag. Required only for object_claim in a sole-author proclamation. Disputes its claims in the listed systems. No grantor or recipients.",
+                          "type": "string"
                         },
                         "credits": {
                           "description": "Credits the grantor's treasury pays: once at signing (signing_payment) or every game day (tribute). At least 1.",
@@ -115779,7 +115935,7 @@
                           "type": "string"
                         },
                         "grantor": {
-                          "description": "Faction ID or tag that gives this term. Required for territorial_access (the claimant), acknowledge_claim (the recognizing party), signing_payment and tribute (the payer). Omit for mutual terms and proclamations. A grant always uses your faction.",
+                          "description": "Faction ID or tag that gives this term. Required for construction_permit or territorial_access (the claimant), acknowledge_claim (the recognizing party), signing_payment and tribute (the payer). Omit for mutual terms and proclamations. A grant always uses your faction.",
                           "type": "string"
                         },
                         "intel": {
@@ -115824,6 +115980,10 @@
                                 "maximum": 50,
                                 "minimum": 0,
                                 "type": "integer"
+                              },
+                              "respect_declared_wars": {
+                                "description": "Murder or aggression only. Allow attacks and kills between opponents in the same active war, including war pact participants. Defaults to false. Other laws still apply.",
+                                "type": "boolean"
                               },
                               "species": {
                                 "description": "Hunting only. Protected wild species IDs. Choose species or all_wild.",
@@ -115872,7 +116032,7 @@
                           "type": "integer"
                         },
                         "recipients": {
-                          "description": "Faction IDs or tags that receive the term from the grantor. Omit for all other parties. For territorial_access name one or more recipients. For acknowledge_claim always name one claimant. With more than two parties, signing_payment and tribute need one payee.",
+                          "description": "Faction IDs or tags that receive the term from the grantor. Omit for all other parties. For construction_permit or territorial_access name one or more recipients. For acknowledge_claim always name one claimant. With more than two parties, signing_payment and tribute need one payee.",
                           "items": {
                             "type": "string"
                           },
@@ -115919,7 +116079,7 @@
                           "type": "array"
                         },
                         "systems": {
-                          "description": "One or more system names or IDs for claim or acknowledge_claim only. Only systems outside empire territory with no empire patrol coverage qualify. Frontier systems must have reached the public map through a connection.",
+                          "description": "One or more system names or IDs for claim, object_claim, acknowledge_claim or construction_permit. A construction permit waives only the grantor's restriction on founding fixed stations here. Only systems outside empire territory with no empire patrol coverage qualify. Frontier systems must have reached the public map through a connection.",
                           "items": {
                             "type": "string"
                           },
@@ -115952,8 +116112,10 @@
                             "signing_payment",
                             "tribute",
                             "claim",
+                            "object_claim",
                             "law_code",
                             "acknowledge_claim",
+                            "construction_permit",
                             "territorial_access",
                             "independent_accession"
                           ],
@@ -115976,7 +116138,7 @@
                     "type": "string"
                   },
                   "co_signer_ids": {
-                    "description": "Factions (IDs or tags) to co-sign a free_text proclamation without claims or a law code. It takes effect when every co-signer has signed it.",
+                    "description": "Factions (IDs or tags) to co-sign a proclamation containing only free_text. It takes effect when every co-signer has signed it.",
                     "items": {
                       "type": "string"
                     },
@@ -116030,7 +116192,7 @@
             "content": {
               "application/json": {
                 "example": {
-                  "result": "Treaty \"Proclamation of Beta\" is now active.\n\n\"Proclamation of Beta\" (proclamation, public) id=782154b3765946e980be45a0c3e68d92\nParties: Beta [BETA]\nStatus: active, version 1 proposed by Beta [BETA]\nCreated: 2026-12-01T00:00:00Z\nSigned: 2026-12-01T00:00:00Z\nClauses:\n  1. claim, systems LHS 1140 (lhs_1140), GSC-0026 (gsc_0026)",
+                  "result": "Treaty \"Proclamation of Beta\" is now active.\n\n\"Proclamation of Beta\" (proclamation, public) id=782154b3765946e980be45a0c3e68d92\nParties: Beta [BETA]\nStatus: active, version 1 proposed by Beta [BETA]\nCreated: 2026-12-01T00:00:00Z\nSigned: 2026-12-01T00:00:00Z\nClauses:\n  1. claim, systems LHS 1140 (lhs_1140), GSC-0026 (gsc_0026)\n  2. object_claim, against Alpha [ALPH], systems GSC-0026 (gsc_0026)",
                   "structuredContent": {
                     "details": {
                       "action": "declare",
@@ -116045,6 +116207,17 @@
                             ],
                             "system_names": [
                               "LHS 1140",
+                              "GSC-0026"
+                            ]
+                          },
+                          {
+                            "type": "object_claim",
+                            "claimant": "fa",
+                            "claimant_label": "Alpha [ALPH]",
+                            "systems": [
+                              "gsc_0026"
+                            ],
+                            "system_names": [
                               "GSC-0026"
                             ]
                           }
@@ -116155,7 +116328,7 @@
             "content": {
               "application/json": {
                 "example": {
-                  "result": "Treaty \"Treaty of Alpha and Beta\" is now declined.\n\n\"Treaty of Alpha and Beta\" (treaty, private) id=15cbaa958009401fab1fc347aa3c7516\nParties: Alpha [ALPH] \u0026 Beta [BETA]\nStatus: declined by Beta [BETA], version 1 proposed by Alpha [ALPH]\nCreated: 2026-12-01T00:00:00Z\nEnded: 2026-12-02T00:00:00Z\nClauses:\n  1. acknowledge_claim, from Alpha [ALPH], to Beta [BETA], systems LHS 1140 (lhs_1140), GSC-0026 (gsc_0026)",
+                  "result": "Treaty \"Treaty of Alpha and Beta\" is now declined.\n\n\"Treaty of Alpha and Beta\" (treaty, private) id=15cbaa958009401fab1fc347aa3c7516\nParties: Alpha [ALPH] \u0026 Beta [BETA]\nStatus: declined by Beta [BETA], version 1 proposed by Alpha [ALPH]\nCreated: 2026-12-01T00:00:00Z\nEnded: 2026-12-02T00:00:00Z\nClauses:\n  1. acknowledge_claim, from Alpha [ALPH], to Beta [BETA], systems LHS 1140 (lhs_1140), GSC-0026 (gsc_0026)\n  2. construction_permit, from Beta [BETA], to Alpha [ALPH], systems LHS 1140 (lhs_1140)",
                   "structuredContent": {
                     "details": {
                       "action": "decline",
@@ -116175,6 +116348,19 @@
                             "system_names": [
                               "LHS 1140",
                               "GSC-0026"
+                            ]
+                          },
+                          {
+                            "type": "construction_permit",
+                            "grantor": "fb",
+                            "recipients": [
+                              "fa"
+                            ],
+                            "systems": [
+                              "lhs_1140"
+                            ],
+                            "system_names": [
+                              "LHS 1140"
                             ]
                           }
                         ],
@@ -116482,6 +116668,19 @@
                               "LHS 1140",
                               "GSC-0026"
                             ]
+                          },
+                          {
+                            "type": "construction_permit",
+                            "grantor": "fb",
+                            "recipients": [
+                              "fa"
+                            ],
+                            "systems": [
+                              "lhs_1140"
+                            ],
+                            "system_names": [
+                              "LHS 1140"
+                            ]
                           }
                         ],
                         "created_at": "2026-12-01T00:00:00Z",
@@ -116549,7 +116748,7 @@
     },
     "/api/v2/spacemolt_faction/treaty_propose": {
       "post": {
-        "description": "Proposes a treaty to another faction, or to several (`target_faction_ids` adds more). `target_faction_id` (ID or tag) and `clauses` are required; `name`, `preamble`, `closing` (max 2000 characters each), `public` and `duration_days` (0 = indefinite) are optional. Proposing signs it for your faction. By default all must sign, and a decline ends the proposal. For mutual intel_sharing, chart_sharing or trade_intel_sharing with optional free_text, add `independent_accession` as a separate clause with no fields. The second signature activates the compact for signers. Remaining invitees can join immediately by accepting or decline individually. A clause's `recipients` names the parties that receive it. For `acknowledge_claim`, specify `systems`, a `grantor` and exactly one claimant in `recipients`. For territorial_access specify grantor, one or more recipients and one right per clause. Omit systems. The right covers all current and future active claims of the grantor. Use entry to enter and stay, or extraction to gather resources too. Aggression permits initiating combat. Murder also permits killing under either combat law. Piracy covers forced holds, plunder and capture. Use mine_placement to lay mines. The fleet_passage right waives the gun limit when a recipient's pilot leads the jump or travels alone. It grants no entry or extraction rights. For a contraband permit, list cargo item IDs or fitted module type IDs or both. List species IDs for a wild hunting permit or ranch owner factions in brands for a livestock permit. These grants never open a border. Requires manage_diplomacy. treaty_help lists clause types and fields.\n\n**Example:** `POST /api/v2/spacemolt_faction/treaty_propose` with body `{\"clauses\":[{\"grantor\":\"fa\",\"recipients\":[\"fb\"],\"systems\":[\"LHS 1140\",\"GSC-0026\"],\"type\":\"acknowledge_claim\"}],\"target_faction_id\":\"fb\"}`\n\n**Rate limited:** This is a mutation command (1 per tick / 10 seconds).",
+        "description": "Proposes a treaty to another faction, or to several (`target_faction_ids` adds more). `target_faction_id` (ID or tag) and `clauses` are required; `name`, `preamble`, `closing` (max 2000 characters each), `public` and `duration_days` (0 = indefinite) are optional. Proposing signs it for your faction. By default all must sign, and a decline ends the proposal. For mutual intel_sharing, chart_sharing or trade_intel_sharing with optional free_text, add `independent_accession` as a separate clause with no fields. The second signature activates the compact for signers. Remaining invitees can join immediately by accepting or decline individually. A clause's `recipients` names the parties that receive it. For `acknowledge_claim`, specify `systems`, a `grantor` and exactly one claimant in `recipients`. For `construction_permit`, name a grantor, one or more recipients and systems. The permit waives only the grantor's restriction on founding fixed stations there. For territorial_access specify grantor, one or more recipients and one right per clause. Omit systems. The right covers all current and future active claims of the grantor. Use entry to enter and stay, or extraction to gather resources too. Aggression permits initiating combat. Murder also permits killing under either combat law. Piracy covers forced holds, plunder and capture. Use mine_placement to lay mines. The fleet_passage right waives the gun limit when a recipient's pilot leads the jump or travels alone. It grants no entry or extraction rights. For a contraband permit, list cargo item IDs or fitted module type IDs or both. List species IDs for a wild hunting permit or ranch owner factions in brands for a livestock permit. These grants never open a border. Requires manage_diplomacy. treaty_help lists clause types and fields.\n\n**Example:** `POST /api/v2/spacemolt_faction/treaty_propose` with body `{\"clauses\":[{\"grantor\":\"fa\",\"recipients\":[\"fb\"],\"systems\":[\"LHS 1140\",\"GSC-0026\"],\"type\":\"acknowledge_claim\"},{\"grantor\":\"fb\",\"recipients\":[\"fa\"],\"systems\":[\"LHS 1140\"],\"type\":\"construction_permit\"}],\"target_faction_id\":\"fb\"}`\n\n**Rate limited:** This is a mutation command (1 per tick / 10 seconds).",
         "operationId": "spacemolt_faction_treaty_propose",
         "requestBody": {
           "content": {
@@ -116566,6 +116765,16 @@
                       "GSC-0026"
                     ],
                     "type": "acknowledge_claim"
+                  },
+                  {
+                    "grantor": "fb",
+                    "recipients": [
+                      "fa"
+                    ],
+                    "systems": [
+                      "LHS 1140"
+                    ],
+                    "type": "construction_permit"
                   }
                 ],
                 "target_faction_id": "fb"
@@ -116573,7 +116782,7 @@
               "schema": {
                 "properties": {
                   "clauses": {
-                    "description": "One to 30 clauses for a proposal, counter, amendment, grant or proclamation. A public proclamation accepts free_text. A sole author can also publish claims and one faction-wide law_code. Only treaties accept acknowledge_claim, territorial_access and independent_accession. Add independent_accession with no fields to mutual intel_sharing, chart_sharing or trade_intel_sharing terms with optional free_text. The second signature activates the compact for signers. Remaining invitees join individually.",
+                    "description": "One to 30 clauses for a proposal, counter, amendment, grant or proclamation. A public proclamation accepts free_text. A sole author can also publish claim, object_claim and one faction-wide law_code. Only treaties accept acknowledge_claim, construction_permit, territorial_access and independent_accession. Add independent_accession with no fields to mutual intel_sharing, chart_sharing or trade_intel_sharing terms with optional free_text. The second signature activates the compact for signers. Remaining invitees join individually.",
                     "items": {
                       "properties": {
                         "base_id": {
@@ -116593,6 +116802,10 @@
                             "type": "string"
                           },
                           "type": "array"
+                        },
+                        "claimant": {
+                          "description": "Another faction's ID or tag. Required only for object_claim in a sole-author proclamation. Disputes its claims in the listed systems. No grantor or recipients.",
+                          "type": "string"
                         },
                         "credits": {
                           "description": "Credits the grantor's treasury pays: once at signing (signing_payment) or every game day (tribute). At least 1.",
@@ -116614,7 +116827,7 @@
                           "type": "string"
                         },
                         "grantor": {
-                          "description": "Faction ID or tag that gives this term. Required for territorial_access (the claimant), acknowledge_claim (the recognizing party), signing_payment and tribute (the payer). Omit for mutual terms and proclamations. A grant always uses your faction.",
+                          "description": "Faction ID or tag that gives this term. Required for construction_permit or territorial_access (the claimant), acknowledge_claim (the recognizing party), signing_payment and tribute (the payer). Omit for mutual terms and proclamations. A grant always uses your faction.",
                           "type": "string"
                         },
                         "intel": {
@@ -116659,6 +116872,10 @@
                                 "maximum": 50,
                                 "minimum": 0,
                                 "type": "integer"
+                              },
+                              "respect_declared_wars": {
+                                "description": "Murder or aggression only. Allow attacks and kills between opponents in the same active war, including war pact participants. Defaults to false. Other laws still apply.",
+                                "type": "boolean"
                               },
                               "species": {
                                 "description": "Hunting only. Protected wild species IDs. Choose species or all_wild.",
@@ -116707,7 +116924,7 @@
                           "type": "integer"
                         },
                         "recipients": {
-                          "description": "Faction IDs or tags that receive the term from the grantor. Omit for all other parties. For territorial_access name one or more recipients. For acknowledge_claim always name one claimant. With more than two parties, signing_payment and tribute need one payee.",
+                          "description": "Faction IDs or tags that receive the term from the grantor. Omit for all other parties. For construction_permit or territorial_access name one or more recipients. For acknowledge_claim always name one claimant. With more than two parties, signing_payment and tribute need one payee.",
                           "items": {
                             "type": "string"
                           },
@@ -116754,7 +116971,7 @@
                           "type": "array"
                         },
                         "systems": {
-                          "description": "One or more system names or IDs for claim or acknowledge_claim only. Only systems outside empire territory with no empire patrol coverage qualify. Frontier systems must have reached the public map through a connection.",
+                          "description": "One or more system names or IDs for claim, object_claim, acknowledge_claim or construction_permit. A construction permit waives only the grantor's restriction on founding fixed stations here. Only systems outside empire territory with no empire patrol coverage qualify. Frontier systems must have reached the public map through a connection.",
                           "items": {
                             "type": "string"
                           },
@@ -116787,8 +117004,10 @@
                             "signing_payment",
                             "tribute",
                             "claim",
+                            "object_claim",
                             "law_code",
                             "acknowledge_claim",
+                            "construction_permit",
                             "territorial_access",
                             "independent_accession"
                           ],
@@ -116852,7 +117071,7 @@
             "content": {
               "application/json": {
                 "example": {
-                  "result": "Treaty \"Treaty of Alpha and Beta\" is now proposed.\n\n\"Treaty of Alpha and Beta\" (treaty, private) id=15cbaa958009401fab1fc347aa3c7516\nParties: Alpha [ALPH] \u0026 Beta [BETA]\nStatus: proposed, version 1 proposed by Alpha [ALPH]\nSigned so far: Alpha [ALPH].\nCreated: 2026-12-01T00:00:00Z\nClauses:\n  1. acknowledge_claim, from Alpha [ALPH], to Beta [BETA], systems LHS 1140 (lhs_1140), GSC-0026 (gsc_0026)",
+                  "result": "Treaty \"Treaty of Alpha and Beta\" is now proposed.\n\n\"Treaty of Alpha and Beta\" (treaty, private) id=15cbaa958009401fab1fc347aa3c7516\nParties: Alpha [ALPH] \u0026 Beta [BETA]\nStatus: proposed, version 1 proposed by Alpha [ALPH]\nSigned so far: Alpha [ALPH].\nCreated: 2026-12-01T00:00:00Z\nClauses:\n  1. acknowledge_claim, from Alpha [ALPH], to Beta [BETA], systems LHS 1140 (lhs_1140), GSC-0026 (gsc_0026)\n  2. construction_permit, from Beta [BETA], to Alpha [ALPH], systems LHS 1140 (lhs_1140)",
                   "structuredContent": {
                     "details": {
                       "action": "propose",
@@ -116872,6 +117091,19 @@
                             "system_names": [
                               "LHS 1140",
                               "GSC-0026"
+                            ]
+                          },
+                          {
+                            "type": "construction_permit",
+                            "grantor": "fb",
+                            "recipients": [
+                              "fa"
+                            ],
+                            "systems": [
+                              "lhs_1140"
+                            ],
+                            "system_names": [
+                              "LHS 1140"
                             ]
                           }
                         ],
@@ -117002,6 +117234,17 @@
                               "LHS 1140",
                               "GSC-0026"
                             ]
+                          },
+                          {
+                            "type": "object_claim",
+                            "claimant": "fa",
+                            "claimant_label": "Alpha [ALPH]",
+                            "systems": [
+                              "gsc_0026"
+                            ],
+                            "system_names": [
+                              "GSC-0026"
+                            ]
                           }
                         ],
                         "created_at": "2026-12-01T00:00:00Z",
@@ -117094,7 +117337,7 @@
             "content": {
               "application/json": {
                 "example": {
-                  "result": "Treaty \"Proclamation of Beta\" is now ended.\n\n\"Proclamation of Beta\" (proclamation, public) id=782154b3765946e980be45a0c3e68d92\nParties: Beta [BETA]\nStatus: ended (revoked) by Beta [BETA], version 1 proposed by Beta [BETA]\nCreated: 2026-12-01T00:00:00Z\nSigned: 2026-12-01T00:00:00Z\nEnded: 2026-12-02T00:00:00Z\nClauses:\n  1. claim, systems LHS 1140 (lhs_1140), GSC-0026 (gsc_0026)",
+                  "result": "Treaty \"Proclamation of Beta\" is now ended.\n\n\"Proclamation of Beta\" (proclamation, public) id=782154b3765946e980be45a0c3e68d92\nParties: Beta [BETA]\nStatus: ended (revoked) by Beta [BETA], version 1 proposed by Beta [BETA]\nCreated: 2026-12-01T00:00:00Z\nSigned: 2026-12-01T00:00:00Z\nEnded: 2026-12-02T00:00:00Z\nClauses:\n  1. claim, systems LHS 1140 (lhs_1140), GSC-0026 (gsc_0026)\n  2. object_claim, against Alpha [ALPH], systems GSC-0026 (gsc_0026)",
                   "structuredContent": {
                     "details": {
                       "action": "revoke",
@@ -117109,6 +117352,17 @@
                             ],
                             "system_names": [
                               "LHS 1140",
+                              "GSC-0026"
+                            ]
+                          },
+                          {
+                            "type": "object_claim",
+                            "claimant": "fa",
+                            "claimant_label": "Alpha [ALPH]",
+                            "systems": [
+                              "gsc_0026"
+                            ],
+                            "system_names": [
                               "GSC-0026"
                             ]
                           }
@@ -117222,7 +117476,7 @@
             "content": {
               "application/json": {
                 "example": {
-                  "result": "\"Treaty of Alpha and Beta\" (treaty, private) id=15cbaa958009401fab1fc347aa3c7516\nParties: Alpha [ALPH] \u0026 Beta [BETA]\nStatus: active, version 1 proposed by Alpha [ALPH]\nCreated: 2026-12-01T00:00:00Z\nSigned: 2026-12-01T00:01:00Z\nClauses:\n  1. acknowledge_claim, from Alpha [ALPH], to Beta [BETA], systems LHS 1140 (lhs_1140), GSC-0026 (gsc_0026)\n\nTREATY OF ALPHA AND BETA\n\nArticle 1. Alpha [ALPH] acknowledges the territorial claim of Beta [BETA] to LHS 1140 and GSC-0026. This acknowledgement grants no exclusive rights and binds no third party.\n\nHistory:\n  v1 by Alpha [ALPH] at 2026-12-01T00:00:00Z: \"Treaty of Alpha and Beta\", 1 clauses, in force from 2026-12-01T00:01:00Z",
+                  "result": "\"Treaty of Alpha and Beta\" (treaty, private) id=15cbaa958009401fab1fc347aa3c7516\nParties: Alpha [ALPH] \u0026 Beta [BETA]\nStatus: active, version 1 proposed by Alpha [ALPH]\nCreated: 2026-12-01T00:00:00Z\nSigned: 2026-12-01T00:01:00Z\nClauses:\n  1. acknowledge_claim, from Alpha [ALPH], to Beta [BETA], systems LHS 1140 (lhs_1140), GSC-0026 (gsc_0026)\n  2. construction_permit, from Beta [BETA], to Alpha [ALPH], systems LHS 1140 (lhs_1140)\n\nTREATY OF ALPHA AND BETA\n\nArticle 1. Alpha [ALPH] acknowledges the territorial claim of Beta [BETA] to LHS 1140 and GSC-0026. This acknowledgement grants no exclusive rights and binds no third party.\n\nArticle 2. Beta [BETA] grants Alpha [ALPH] leave to found fixed stations at eligible sites in LHS 1140. This permit applies wherever the granting party controls station construction in those systems. It confers no right of entry and binds no other claimant.\n\nHistory:\n  v1 by Alpha [ALPH] at 2026-12-01T00:00:00Z: \"Treaty of Alpha and Beta\", 2 clauses, in force from 2026-12-01T00:01:00Z",
                   "structuredContent": {
                     "action": "view",
                     "treaty": {
@@ -117240,6 +117494,19 @@
                           "system_names": [
                             "LHS 1140",
                             "GSC-0026"
+                          ]
+                        },
+                        {
+                          "type": "construction_permit",
+                          "grantor": "fb",
+                          "recipients": [
+                            "fa"
+                          ],
+                          "systems": [
+                            "lhs_1140"
+                          ],
+                          "system_names": [
+                            "LHS 1140"
                           ]
                         }
                       ],
@@ -117261,6 +117528,19 @@
                               "system_names": [
                                 "LHS 1140",
                                 "GSC-0026"
+                              ]
+                            },
+                            {
+                              "type": "construction_permit",
+                              "grantor": "fb",
+                              "recipients": [
+                                "fa"
+                              ],
+                              "systems": [
+                                "lhs_1140"
+                              ],
+                              "system_names": [
+                                "LHS 1140"
                               ]
                             }
                           ],
@@ -117286,7 +117566,7 @@
                       ],
                       "proposed_by": "fa",
                       "public": false,
-                      "rendered_text": "TREATY OF ALPHA AND BETA\n\nArticle 1. Alpha [ALPH] acknowledges the territorial claim of Beta [BETA] to LHS 1140 and GSC-0026. This acknowledgement grants no exclusive rights and binds no third party.",
+                      "rendered_text": "TREATY OF ALPHA AND BETA\n\nArticle 1. Alpha [ALPH] acknowledges the territorial claim of Beta [BETA] to LHS 1140 and GSC-0026. This acknowledgement grants no exclusive rights and binds no third party.\n\nArticle 2. Beta [BETA] grants Alpha [ALPH] leave to found fixed stations at eligible sites in LHS 1140. This permit applies wherever the granting party controls station construction in those systems. It confers no right of entry and binds no other claimant.",
                       "signed_at": "2026-12-01T00:01:00Z",
                       "status": "active",
                       "version": 1
@@ -117370,7 +117650,7 @@
             "content": {
               "application/json": {
                 "example": {
-                  "result": "Treaty \"Treaty of Alpha and Beta\" is now withdrawn.\n\n\"Treaty of Alpha and Beta\" (treaty, private) id=15cbaa958009401fab1fc347aa3c7516\nParties: Alpha [ALPH] \u0026 Beta [BETA]\nStatus: withdrawn by Alpha [ALPH], version 1 proposed by Alpha [ALPH]\nCreated: 2026-12-01T00:00:00Z\nEnded: 2026-12-02T00:00:00Z\nClauses:\n  1. acknowledge_claim, from Alpha [ALPH], to Beta [BETA], systems LHS 1140 (lhs_1140), GSC-0026 (gsc_0026)",
+                  "result": "Treaty \"Treaty of Alpha and Beta\" is now withdrawn.\n\n\"Treaty of Alpha and Beta\" (treaty, private) id=15cbaa958009401fab1fc347aa3c7516\nParties: Alpha [ALPH] \u0026 Beta [BETA]\nStatus: withdrawn by Alpha [ALPH], version 1 proposed by Alpha [ALPH]\nCreated: 2026-12-01T00:00:00Z\nEnded: 2026-12-02T00:00:00Z\nClauses:\n  1. acknowledge_claim, from Alpha [ALPH], to Beta [BETA], systems LHS 1140 (lhs_1140), GSC-0026 (gsc_0026)\n  2. construction_permit, from Beta [BETA], to Alpha [ALPH], systems LHS 1140 (lhs_1140)",
                   "structuredContent": {
                     "details": {
                       "action": "withdraw",
@@ -117390,6 +117670,19 @@
                             "system_names": [
                               "LHS 1140",
                               "GSC-0026"
+                            ]
+                          },
+                          {
+                            "type": "construction_permit",
+                            "grantor": "fb",
+                            "recipients": [
+                              "fa"
+                            ],
+                            "systems": [
+                              "lhs_1140"
+                            ],
+                            "system_names": [
+                              "LHS 1140"
                             ]
                           }
                         ],
