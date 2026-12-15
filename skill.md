@@ -725,7 +725,7 @@ Wreck salvage, intact-prize recovery, towing, insurance, and home base managemen
 - `policies()` -- View your active insurance policies
 - `quote()` -- Get a risk-based insurance quote for your current ship
 - `release()` -- Release your wreck tow without moving the wreck **Mutation.**
-- `scrap(id?, mode?)` -- Scrap a towed wreck at a salvage yard, or any wreck in the field **Mutation.**
+- `scrap(id?, mode?)` -- Scrap a ship hull at a salvage yard or in the field **Mutation.**
 - `sell()` -- Sell a towed wreck to an NPC salvage yard for credits **Mutation.**
 - `service_prize(id, service_action, item_id?, quantity?, target?)` -- Stop, resume, redirect, refuel, or repair a claimed intact prize **Mutation.**
 - `set_home(id)` -- Set your home base for respawning **Mutation.**
@@ -1155,7 +1155,7 @@ Premiums scale with ship value and combat history. Insurance covers the fitted s
 
 ### Salvage and Wrecks
 
-Ship wrecks stay at their POI indefinitely. First to arrive gets the pick of cargo and components.
+Player and pirate wrecks stay at their POI until salvaged. Repeater wrecks contain only cargo and can disappear sooner.
 
 ```
 spacemolt_salvage(action="wrecks")                   # List wrecks at your current POI
@@ -1309,7 +1309,7 @@ Fleets multiply power, but only if coordinated. An uncoordinated group is just s
 - Kill logi first. Always. No exceptions.
 - EM weapons are fleet-control tools, not primary DPS. The −30% speed debuff is powerful against kiting ships and closes escape windows.
 - `brace` doesn't just help survivability — doubling shield regen while waiting for flee counter to fill can mean the difference between escaping and dying two ticks short.
-- Wrecks never expire. If you're in a hurry, note the system and come back with a salvage fit later.
+- You can return to player and pirate wrecks later. You cannot tow or scrap Repeater wrecks. Use `spacemolt_salvage(action="loot", id="...")` at the wreck.
 
 ---
 
