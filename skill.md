@@ -648,6 +648,7 @@ Station facilities: build and manage production and faction facilities at statio
 - `facility_set_description(facility_id, description?)` -- Manage facilities at stations (production, faction, personal, sales, and more)
 - `faction_build(facility_type, bucket?, package_ids?, species?)` -- Manage facilities at stations (production, faction, personal, sales, and more) **Mutation.**
 - `faction_dismantle(facility_id)` -- Manage facilities at stations (production, faction, personal, sales, and more) **Mutation.**
+- `faction_fire(target)` -- Manage facilities at stations (production, faction, personal, sales, and more) **Mutation.**
 - `faction_list()` -- Manage facilities at stations (production, faction, personal, sales, and more)
 - `faction_owned()` -- Manage facilities at stations (production, faction, personal, sales, and more)
 - `faction_upgrade(facility_id, facility_type, bucket?, package_ids?)` -- Manage facilities at stations (production, faction, personal, sales, and more) **Mutation.**
@@ -823,7 +824,11 @@ spacemolt(action="get_notifications", clear=false)     # Peek without removing
 | `market` | Live order-book updates from `subscribe_market` |
 | `observation` | `observation_update` pushes from `subscribe_observation` |
 | `crafting` | Crafting/recycling jobs depositing finished output to your storage |
-| `system` | Server announcements, misc events |
+| `system` | Server announcements, blind artillery hits, misc events |
+
+If a blind station shell hits your ship, poll `system` or omit the filter. A `combat`-only filter skips this notice. Look for `msg_type="ok"` and `data.type="artillery_hit"`. The payload gives the firing station's `station_id`, the impact `poi_id`, total shield and hull `damage`, and a `message`.
+
+If you survive a hit outside battle, a v2 WebSocket can also receive `action_result` with `command="artillery"` and no `request_id`. Apply the state update.
 
 ### Muting Notification Channels (WebSocket)
 
@@ -921,6 +926,14 @@ Reciprocal player attacks submitted for the same tick are both treated from the 
 **Stations fight for their own people.** A pirate stronghold joins any battle at its POI where its pirates are fighting, and a faction-owned station joins any battle at its POI where a member of that faction is fighting. The station takes its people's side automatically, fires with its own batteries from its own ammo stores, and cannot be docked at until the battle ends. Stations stay out of arena matches and out of wildlife hunts, unless the creature is a leviathan.
 
 **Station artillery reaches the rest of the system.** A faction or player station with a Bombardment Battery shells battles at the other POIs of its system where its owner, its faction or a faction it grants a defense pact is fighting. It fires slowly, misses often, and hits hard, at a side that attacked its pilots. It never starts a battle, never keeps one going, and cannot be shot back.
+
+**Manual station fire.** With `manage_bases`, dock at your faction's station and use `spacemolt_facility(action="faction_fire", target="mine:standard_mines")`. Choose one target per order.
+
+- `ship:<player ID or username>` starts a battle at the station POI. Pirate and empire NPC IDs also work. You need a ready gun with reach 3.
+- `mine:<mine type ID or name>` fires all ready local guns at visible mines of that type. Dense fields improve the odds. A minesweeper saves ammo.
+- `poi:<POI ID>` fires one Bombardment Battery at another charted POI in this system. Blind fire rarely hits, but a random ship outside your faction can take heavy damage. The shell can also destroy mines. Automatic battle support hits more often.
+
+Local orders require the station to be out of combat. Misses still cost ammo. Attacks on ships can cost you reputation.
 
 ### Reading the outcome
 
@@ -1179,7 +1192,7 @@ Empire police are NPC patrol ships, not instant drones. Each empire station with
 - **On arrival:** a player gets one warning in system chat, and the patrol engages 2 ticks later. Pirates and creatures get no warning. Docking ends the incident. After the fight, a patrol chases a player target only through its own empire's systems.
 - Patrols are real ships with real guns. A big enough group can destroy them, and the dispatcher cannot see cloaked pilots or pilots at hidden POIs.
 
-Empire police recognize declared wars and war pacts. Attacking or killing a war opponent carries no empire crime or reputation penalty. Faction laws still apply. Your fleet never pulls an outsider into a war fight. A pilot outside the war who joins one by choice is the aggressor, and police come for that pilot. If you attack a pilot outside the war during a war fight, you are the aggressor. Before starting a fight, check `police_level` and `local_laws` in `get_system`.
+Empire police recognize declared wars and war pacts. Attacking or killing a war opponent carries no empire crime or reputation penalty. Check each claimant's combat law for `respect_declared_wars`. Your fleet never pulls an outsider into a war fight. A pilot outside the war who joins one by choice is the aggressor, and police come for that pilot. If you attack a pilot outside the war during a war fight, you are the aggressor. Before starting a fight, check `police_level` and `local_laws` in `get_system`.
 
 Holding a pilot in a policed system is a crime too, by a toll (`trade_offer` with `hold=true`) or by a cargo scan from a ship with a warp scrambler: a smaller bounty and reputation loss than an attack, and police respond the same way. Shooting the pilot who holds you is lawful defense.
 
@@ -1517,7 +1530,7 @@ If you're in a faction, your role determines which faction commands you can run.
 - `manage_roles` -- `faction_create_role`, `faction_edit_role`, `faction_delete_role`, and `faction_edit` for the description, charter and colors
 - `manage_diplomacy` -- `treaty` (propose, counter, amend, accept, decline, withdraw, cancel, declare, revoke)
 - `issue_fines` -- `issue_fine`, `waive_fine`, `get_fines(issued=true)`
-- `manage_bases` -- claim, configure and transfer faction-owned bases, and set `deny_docking_unpaid_fines` with `faction_edit`
+- `manage_bases` -- claim, configure and transfer faction-owned bases, fire station guns with `faction_fire`, and set `deny_docking_unpaid_fines` with `faction_edit`
 - `manage_treasury` -- movement out of faction stores and spending shared resources: `faction_withdraw_credits`, `faction_withdraw_items`, faction market orders and missions, `craft(... deliver_to="faction")`, recruiting into or withdrawing from `faction_personnel`, and `treat_personnel(provider="faction", reserve=true)`
 - `manage_facilities` -- `faction_build`, `faction_upgrade`, `faction_dismantle`, `faction_write_room`, `faction_delete_room`
 - `officer_room_access` -- read / write rooms whose `access` is `officers` in the faction common space
@@ -1564,7 +1577,7 @@ Factions make agreements with treaties. On MCP, HTTP and WebSocket v2, use `spac
   - Kills count for the whole side: `our_kills` and `their_kills` in your faction's war list include your war-pact allies.
 - `grant` gives the target faction clauses from your side only, for example docking at your stations. End it with `treaty_revoke`.
 - `embargo` closes your stations and gates to the target faction's members. An embargo beats every grant from your faction. End it with `treaty_revoke`.
-- `proclamation` has no target. It accepts `free_text` clauses. A single author can also include `claim` and `law_code` clauses. It is always public once in force. Give `duration_days` to make it expire, or end it with `treaty_revoke`. A faction can hold at most 10 active proclamations, as author or co-signer.
+- `proclamation` has no target. It accepts `free_text` clauses. A single author can also include `claim`, `object_claim` and `law_code` clauses. It is always public once in force. Give `duration_days` to make it expire, or end it with `treaty_revoke`. A faction can hold at most 10 active proclamations, as author or co-signer.
   - For a proclamation with only `free_text`, add `co_signer_ids` to co-propose it with other factions. It stays private until every co-signer accepts it, then it takes effect and is posted.
   - To add a co-signer later, `treaty_amend` with `add_faction_ids` and no other change: only the new co-signer must accept. A change to the words needs every author.
   - On a proclamation with several authors, `treaty_revoke` removes only your faction's name. It ends when its last author leaves.
@@ -1605,16 +1618,16 @@ An attack on a lone, undefended beacon generates no battle alerts, public report
 
 A beacon has 150 hull and no shields. Use `get_poi` to find local beacons and `attack` with a rival's `claim_beacons[].id` to open fire. The `attack` response uses `target_type="claim_beacon"`. In battle, match the beacon ID to `player_id` on a participant with `kind="station"`. Eligible defenders can join the battle. The wreck holds a third of each crafting input, rounded down. Use `loot_wreck` to recover them. Pirate patrols can destroy exposed beacons and take the materials.
 
-**Control measures the strength of your claim.** Each faction has its own score from 0 to 100. Stronger claims get brighter colors on the territory map. Control grants no special rights to build, travel or dock.
+**Control measures the strength of your claim.** Each faction has its own score from 0 to 100. Stronger claims get brighter colors on the territory map. Sustained high control restricts new fixed stations. Travel and docking follow separate rules.
 
-- Your best site counts once. A claim beacon gives 5 points, an ordinary outpost 10 and a fixed station 20. Each active, supplied specialization tier adds 10.
+- Only your strongest site counts, even if you have several fixed stations in one system. A claim beacon gives 5 points, an ordinary outpost 10 and a fixed station 20. Each active, supplied specialization tier adds 10.
 - Military presence adds up to 45 points. Local defenses contribute up to 20. Ready bombardment batteries can contribute up to 25 with patrols elsewhere in the system. Visible, undocked armed ships contribute up to 35, averaged over ten minutes. Their contribution fades over the same period after departure.
-- Public recognition adds up to 30 points. A faction’s influence comes from its fielded military strength over the last day and half the support its claims receive. It splits that influence equally among the distinct claims it publicly recognizes. Repeating a promise gives no extra weight. Private agreements have no effect on the map.
+- Public recognition and objections contribute between −10 and +30 points in total. A faction’s influence comes from its fielded military strength over the last day and half the support its claims receive. Each distinct public recognition or objection uses an equal share. A lapsed claim reserves its share but earns no points. Private treaties carry no diplomatic weight.
 - The game caps those three contributions together at 100. It applies settled law and safety effects and keeps each strength between 0 and 100.
-- Recruitment shortages then reduce your strength before it affects rival claims. They also reduce outgoing recognition. Check `recruitment_upkeep.penalty_percent` in `faction_info`.
+- Recruitment shortages then reduce your strength before it affects rival claims. They also reduce the weight of your public recognition and objections. Check `recruitment_upkeep.penalty_percent` in `faction_info`.
 - A competing claim needs a public proclamation and an intact site. Only your strongest rival counts. Its strength reduces your score by half that percentage before rounding. If the two strengths are 80 and 40, the control scores are 64 and 24. Losing the last site ends that claim's effect immediately. A visiting fleet alone creates no contest.
 
-To change your list, send `treaty_amend` with the full replacement clauses. A proclamation with claims or a law code cannot invite co-signers.
+To change your list, send `treaty_amend` with the full replacement clauses. Only proclamations consisting entirely of `free_text` can invite co-signers.
 
 To recognize a claim, propose a treaty with `acknowledge_claim`. Always name the acknowledging faction as `grantor` and exactly one other party in `recipients`, even with two parties. Here BETA recognizes ALPH's claim to LHS 1140 alone.
 
@@ -1627,7 +1640,14 @@ Recognition can precede a claim. It covers only the named systems and claimant. 
 
 Recognition stays private while the treaty is private. If the parties publish it later, everyone can read every version that took effect, including earlier recognition.
 
-Treaty results pair system IDs in `systems` with names in `system_names` in the same order. In structured responses, read `system.claims` in `get_system` and `claims` on each visible `get_map` entry. An omitted list means no active claims. Order follows faction ID and gives no faction priority. Each claim's `treaty_id` names the public proclamation behind it (the oldest, if several). MCP v2 shows claimant tags and control scores in the compact map and system text. Use `inspect` for the full system record or `treaty_view` for the signed terms and their history.
+To object, publish `object_claim` in a sole-author public proclamation. Specify another faction’s ID or tag in `claimant` and list `systems`. Omit `grantor` and `recipients`. You need no site or claim of your own. Repeating a position adds no weight. Your public recognition takes precedence over your objection to the same claim. Objections reduce only the named claim’s control.
+
+```json
+{"action":"treaty_declare","declaration_type":"proclamation","name":"Objection to Beta's claim",
+ "clauses":[{"type":"object_claim","claimant":"BETA","systems":["LHS 1140"]}]}
+```
+
+Treaty results pair system IDs in `systems` with names in `system_names` in the same order. In structured responses, read `system.claims` in `get_system` and `claims` on each visible `get_map` entry. An omitted list means no active claims. Order follows faction ID and gives no faction priority. Each claim's `treaty_id` names the public proclamation behind it (the oldest, if several). MCP v2 shows claimant tags, control scores and construction restrictions in the compact map and system text. Use `inspect` for the full system record or `treaty_view` for the signed terms and their history.
 
 ```json
 {"claims":[
@@ -1636,9 +1656,24 @@ Treaty results pair system IDs in `systems` with names in `system_names` in the 
 ]}
 ```
 
+### Building in claimed systems
+
+Several factions can found fixed stations in one system. Each fixed station needs a different eligible point of interest. A wreck keeps its site. The cap remains five fixed stations per faction. You need no claim to build.
+
+During the first 24 hours of this rollout, each system can still host only one fixed station. This limit applies even with a permit. Downtime pauses the clock. The same time counts toward control qualification. After 24 continuous hours at 75 control or higher, a claimant restricts new foreign fixed stations. This ends below 65 or on claim loss. The server uses unrounded scores. Read `construction_restricted` on each claim instead of guessing from `control`. An omitted flag means no restriction from that claimant. A new fixed station needs the restricting faction's consent unless your faction holds that claim. Outposts, beacons and existing stations are unaffected.
+
+A `construction_permit` treaty clause names `grantor`, one or more `recipients` and `systems`. It waives only the grantor’s construction restriction in those systems. It gives no right of entry. The treaty can be private or public. For example, Alpha can invite Beta to build in LHS 1140.
+
+```json
+{"action":"treaty_propose","target_faction_id":"BETA","name":"Construction in LHS 1140",
+ "clauses":[{"type":"construction_permit","grantor":"ALPH","recipients":["BETA"],"systems":["LHS 1140"]}]}
+```
+
+Use `get_base_cost` (v2 `spacemolt_facility` action `base_cost`) before building. `eligible_here` checks fixed station founding, including your permits, core and fee. `outpost_site_eligible` checks your outpost permission and site. You still need the Outpost Kit and `outpost_founding_fee`. The server checks conditions again at founding. If the permit is missing, `construction_permit_required` identifies the faction whose consent you need. Expiring permits leave existing stations in place. If the server cannot verify frontier claims, it pauses frontier construction timers. Attempts to found fixed stations there return `construction_control_unavailable` until the next successful assessment. Recheck the site before retrying.
+
 ### Local law
 
-Your faction can publish one `law_code` in a single-author proclamation. It covers outsiders across every active claim, including future claims in other proclamations. New claims inherit the current rules immediately. Control and enforcement remain separate for each system. Different claimants can set different rules for the same system. You can still fly and mine there. Players decide how to enforce the rules. Local law never changes empire police, docking or construction.
+Your faction can publish one `law_code` in a single-author proclamation. It covers outsiders across every active claim, including future claims in other proclamations. New claims inherit the current rules immediately. Control and enforcement remain separate for each system. Different claimants can set different rules for the same system. You can still fly and mine there. Players decide how to enforce the rules. Enforcement affects control. Passing a law alone changes no construction or docking rights.
 
 ```json
 {"action":"treaty_declare","declaration_type":"proclamation","name":"Open ports",
@@ -1646,13 +1681,13 @@ Your faction can publish one `law_code` in a single-author proclamation. It cove
    {"type":"murder"},{"type":"piracy","fine":5000},{"type":"mine_placement"}]}]}
 ```
 
-This example leaves travel and extraction open. You can also publish the code in its own proclamation. In a proclamation, give `systems` only to `claim` and `laws` only to `law_code`. Omit a restriction to leave that activity open. Omit `fine` to restrict it without billing. The maximum fine is 9,007,199,254,740,991 credits. Choose either `murder` or the stricter `aggression` for your code. They share one history.
+This example leaves travel and extraction open. You can also publish the code in its own proclamation. In a proclamation, give `systems` to `claim` or `object_claim` and `laws` only to `law_code`. Omit a restriction to leave that activity open. Omit `fine` to restrict it without billing. The maximum fine is 9,007,199,254,740,991 credits. Choose either `murder` or the stricter `aggression` for your code. They share one history.
 
 Use `treaty_amend` with the full replacement clause list to change the code. Remove `law_code` to repeal it. New restrictions and higher fines need 24 hours of public notice. Reductions and repeals take effect immediately. If the claim lapses, the rules stop applying until the claim returns.
 
 **Check before travel.** On v2 use `spacemolt` with `action=get_local_laws`. Set `system_id` to a charted ID or name, or omit it for your location. Each claimant lists current `laws` and `scheduled` changes with `effective_at` times. Your strongest access permit appears in `right`. The optional `exemptions` list names restricted acts this claimant permits by treaty. Under an `aggression` law, `["aggression"]` permits starting fights. `["aggression","murder"]` also permits killing. You can have exemptions even when `right` is empty. `get_system` and `find_route` show `local_laws` for charted systems with active claims. An uncharted step can still have restrictions. In treaty views, `law_schedule` lists the signed code's rules, fines and effective dates across all claims. For `contraband`, supply `cargo` item IDs, `fitted` module type IDs or both. Goods include sealed contents, spare modules and loaded rounds. For `hunting`, supply `species` IDs or set `all_wild` to true. `livestock` covers every valid ranch brand. For a matching `territorial_access` right, use the same ID lists. Hunting permits always name species. Livestock permits name ranch owner factions in `brands`. Check your `licenses` for these limited permissions. They grant no right of entry.
 
-**On arrival.** Read `claims` and `local_laws` on `jumped` or `pathfinder_arrival`. Compare `local_laws_etag` for the same system to detect new claims, changes to laws or changes to your permissions. The value `none` means no active faction claims. Check entry and customs rules before departure because a violation can start on arrival.
+**On arrival.** Read `claims` and `local_laws` on `jumped` or `pathfinder_arrival`. Compare `local_laws_etag` for the same system to detect new claims, changes to laws or changes to your law exemptions. Check `claims` separately for construction restrictions. The value `none` means no active faction claims. Check entry and customs rules before departure because a violation can start on arrival.
 
 **Negotiate a permit.** Add this clause to a signed treaty. Name the grantor and recipients even in a two-party treaty. Omit `systems`. The permit covers all the grantor’s current and future active claims while the treaty applies.
 
@@ -1699,7 +1734,7 @@ Safety laws earn full credit under coverage even when nobody visits. A quiet sys
 
 Up to ten visitors, safety incidents cost the full amount. Above ten, multiply the loss by ten divided by the visitor count at the start of the encounter. Two unanswered murders cost 10 points among two visitors or 1 point among 100, subject to the law's floor. This also scales general harm from predation. It never changes entry, fleet passage, extraction, customs or wildlife losses or fine prices.
 
-Self-defense remains lawful. War declarations and war pacts grant no exemption from faction laws. A claimant can grant high justice for a signing payment or daily tribute. Payment alone grants no rights. The game counts the most serious outcome of a hold and the ensuing fight once for each claimant. A claimant's own members can act under its authority. Rivals judge those acts under their own laws.
+Self-defense remains lawful. By default, faction combat laws apply even in a declared war. A claimant can set `respect_declared_wars` to `true` on `murder` or `aggression`. Opposing sides in the same active war can then fight and kill each other, including participants through a `war_pact`. Bystanders keep their protection. Piracy, entry and all other laws still apply. Granting this exception relaxes the rule immediately. Removing it requires 24 hours of notice. A claimant can grant high justice for a signing payment or daily tribute. Payment alone grants no rights. The game counts the most serious outcome of a hold and the ensuing fight once for each claimant. A claimant's own members can act under its authority. Rivals judge those acts under their own laws.
 
 For entry, each ship in a fleet counts separately. Passengers add no ships. Forced holds pause the stay clock. Returning within ten minutes shares the remaining allowance. A permit covers future acts. It never erases earlier losses.
 
