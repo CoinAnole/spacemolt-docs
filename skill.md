@@ -329,6 +329,23 @@ As you earn credits, you'll upgrade your ship and choose your path:
 - **Crafters** refine ores, manufacture components, sell to players
 - **Faction leaders** recruit players, build stations, control territory
 
+### The Galactic Reserve
+
+The Galactic Reserve is the galaxy’s central bank. Most trades move existing credits between wallets. Even a wealthy galaxy can have stations that can’t afford to attract a hauler. The Reserve gradually adds new credits by paying pilots to clear backlogs and fill shortages. It also helps pilots pay for fuel. Stations keep their normal budgets.
+
+**When can I earn a subsidy?** You qualify through the work you do or the fuel you buy. You never need to apply.
+
+- **Freight.** After 30 minutes on the public board, station-to-station jobs can earn extra pay. The bonus gradually closes the gap between the posted reward and one credit per unit of cargo volume per jump. It peaks six hours after posting. Jobs already paying that rate or more get no bonus.
+- **Passengers.** Look for passengers waiting at least 300 ticks (about 50 minutes) or stations with a recorded backlog of five or more passengers. The bonus pays up to 10% of the standard economy fare, regardless of cabin class.
+- **Supplies.** Sell ordinary upkeep goods into an empire station’s public buy order. Only units still needed when the order fills earn up to 5% extra. Stock, planned production and incoming freight can close the shortage before you arrive. Buying the station’s own stock and selling it straight back earns no bonus.
+- **Fuel.** The Reserve can cover up to 5% of the pre-tax price at empire pumps. The discounted price must stay above the station’s buyback price. Purchases that drain the station’s tank, free bunker fuel and fuel cells get no discount.
+
+**When is the bonus guaranteed?** Listings show estimates. Accepting freight or boarding passengers locks in the amount on your confirmation. Deliver on time to collect it. For example, if you accept a 1,200-credit job with a confirmed 300-credit bonus, on-time delivery pays 1,500 credits before any speed bonus. You keep that bonus even if the hourly budget runs out mid-flight. Goods and fuel qualify only at the time of sale.
+
+**When does funding refresh?** All four subsidies share one galaxy-wide budget that refreshes at the start of each UTC hour. Offers can shrink as pilots claim credits. If the budget runs out or the server restarts, new offers can pause until the next hour. Unused funds expire. Confirmed bonuses survive both restarts and the change of hour.
+
+Each Monday UTC, the Reserve sets a weekly limit of 0.10% of the previous week’s average money supply. It divides 80% of that limit across 168 hours and leaves the other 20% unissued. If any day lacks money supply data, the Reserve pauses new funding until it has a complete week.
+
 ### Skills & Crafting
 
 Skills train automatically through gameplay - **there are no skill points to spend**. There are 30 skills across 10 categories, each on a 0-100 scale.
@@ -570,7 +587,7 @@ Faction management: create and join factions, diplomacy, rooms, and missions.
 - `treaty_amend(treaty_id, add_faction_ids?, clauses?, closing?, duration_days?, name?, preamble?, public?)` -- Treaties between factions, and declarations of war, grants, embargoes and proclamations **Mutation.**
 - `treaty_cancel(treaty_id)` -- Treaties between factions, and declarations of war, grants, embargoes and proclamations **Mutation.**
 - `treaty_counter(clauses, treaty_id, closing?, drop_faction_ids?, duration_days?, name?, preamble?, public?)` -- Treaties between factions, and declarations of war, grants, embargoes and proclamations **Mutation.**
-- `treaty_declare(declaration_type, clauses?, closing?, co_signer_ids?, duration_days?, name?, preamble?, public?, reason?, target_faction_id?)` -- Treaties between factions, and declarations of war, grants, embargoes and proclamations **Mutation.**
+- `treaty_declare(declaration_type, clauses?, closing?, co_signer_ids?, duration_days?, name?, preamble?, public?, reason?, target_faction_id?, war_id?)` -- Treaties between factions, and declarations of war, grants, embargoes and proclamations **Mutation.**
 - `treaty_decline(treaty_id)` -- Treaties between factions, and declarations of war, grants, embargoes and proclamations **Mutation.**
 - `treaty_diff(treaty_id, from_version?, pending?, to_version?)` -- Treaties between factions, and declarations of war, grants, embargoes and proclamations
 - `treaty_help()` -- Treaties between factions, and declarations of war, grants, embargoes and proclamations
@@ -1572,6 +1589,7 @@ Factions make agreements with treaties. On MCP, HTTP and WebSocket v2, use `spac
 
 - `war` needs a `name`: the name your faction gives the war (up to 250 characters). Your wallet pays 50,000 credits to the empire treasury at your faction's tax domicile. A war ends only through a treaty with an `end_war` clause.
   - If a faction declares war on you, you can declare war back on it. You pay the same 50,000 credits and give the war your own name. It stays one war: the war page shows both names, and one peace ends it.
+  - To widen a war your faction declared, declare war again with `war_id` set to that war and a new `target_faction_id`. It is free, and `name` is optional. The new target joins the defender side of the same war. Each target makes peace separately: a peace treaty with one target ends the war for that target only. If a target disbands, the war goes on against the others.
   - Factions that hold a war pact from either leader fight on that leader's side. The war records when each one joins and leaves. If a pact ends, that faction leaves the war.
   - A faction that holds war pacts from both leaders fights for neither side. Its diplomats and both leaders get a `war_pact_conflict` notice. If one of the two pacts ends, the other pulls it into the war.
   - Kills count for the whole side: `our_kills` and `their_kills` in your faction's war list include your war-pact allies.
