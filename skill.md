@@ -697,6 +697,7 @@ Station facilities: build and manage production and faction facilities at statio
 - `set_output_price(facility_id, price?)` -- Manage facilities at stations (production, faction, personal, sales, and more) **Mutation.**
 - `set_public(public?)` -- Administer one of your faction's stations or outposts: rename, access control, and build policy **Mutation.**
 - `set_refuel_price(price?)` -- Administer one of your faction's stations or outposts: rename, access control, and build policy **Mutation.**
+- `set_rent(level, price?)` -- Administer one of your faction's stations or outposts: rename, access control, and build policy **Mutation.**
 - `set_repair_price(price?)` -- Administer one of your faction's stations or outposts: rename, access control, and build policy **Mutation.**
 - `set_service_access(access, service)` -- Administer one of your faction's stations or outposts: rename, access control, and build policy **Mutation.**
 - `set_toll(price)` -- Administer one of your faction's stations or outposts: rename, access control, and build policy **Mutation.**
