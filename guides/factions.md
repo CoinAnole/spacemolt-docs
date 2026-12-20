@@ -21,6 +21,7 @@ Almost none of it is free-standing. Nearly every faction action is gated by a ch
 | Cost | Free |
 | Where | Anywhere |
 | You must | Not already be in a faction |
+| Limit | One new faction per 7 days per website account, across all its characters |
 
 You become the leader with every permission. The tag rides next to your members' names wherever they go, so pick one you can live with — neither name nor tag can be changed afterwards.
 
@@ -374,10 +375,13 @@ Your faction can found bases only **outside empire territory and patrol coverage
 | Position | **Undocked**, loitering at the POI | **Undocked**, loitering at the POI |
 | Comes with | Owner faction storage; build infrastructure and services | Faction storage and a fuel bunker, working |
 | Services | Buildable: market, refuel, repair, shipyard, crafting, power, life support | None, ever |
+| Other facilities | Any your faction can build | Only [ranches](/docs/guides/ranching), and upgrades of the vault and fuel bunker |
 | Access | Configurable, can be opened to outsiders | Members-only, permanently |
 | Running cost | Maintenance from treasury and storage each cycle | Only [ranches](/docs/guides/ranching) need upkeep |
 
-The fee comes from the faction treasury first and your own wallet for the remainder. Stars and wormholes cannot host either. Your ship docks at the new base automatically. Before hauling a Station Core, check `construction_restricted` on the destination's claims. At the site, run `get_base_cost` to check station and outpost eligibility separately.
+The fee comes from the faction treasury first and your own wallet for the remainder. Stars and wormholes cannot host either. Your ship docks at the new base automatically. Before hauling a Station Core, check `construction_restricted` on the destination's claims. At the site, run `get_base_cost` to check station and outpost eligibility separately. The same construction permit rule covers outposts and jump gate ends.
+
+An outpost is a vault and a fuel depot. It takes no freight, sells no insurance, and has no hangar, so you cannot switch ships there. You cannot set it as your home base.
 
 A new station includes faction storage for its owner. Build power, life support, and services. A working station market supplies faction market access without a separate Market Runner. Each service and infrastructure facility draws maintenance from faction storage at that base and labor from the treasury every cycle, and an undersupplied power plant throttles the whole station.
 
@@ -411,6 +415,7 @@ The server rechecks ownership, leadership, balances, location, and facility limi
 | `set_refuel_price` / `set_repair_price` | Per-unit charges for outside pilots, paid to your treasury |
 | `set_auto_buy_fuel` | Off by default; when on, docked pilots can sell fuel from their tanks into your shared tank at live prices, funded by the treasury |
 | `allow_player` / `remove_player` / `ban` / `unban` | Per-player docking control; a ban also drops the allow-list entry and blocks docking immediately |
+| `set_toll` / `set_gate_access` / `set_gate_power` | Jump gate ends only: the toll per ship, who may cross, and the power switch (`on`, `off`, or `auto`, which closes the lane while either end is in a battle). Each applies to both ends |
 
 ### Your station defends your members
 
@@ -438,6 +443,7 @@ Each of these is a real error code with one concrete fix.
 | `active_orders` / `active_package_jobs` / `active_freight` / `freight_debt` | A sole member tried to disband with business outstanding | Cancel the orders and jobs, settle the freight, pay the debt, then leave |
 | `station_in_battle` | A faction station is in a battle; you cannot disband, dismantle an outpost, or sell a station until it ends | Wait for the battle to end, then try again |
 | `already_in_faction` | You cannot create or join a second faction | `leave_faction` first |
+| `faction_creation_cooldown` | A character on your website account founded a faction less than 7 days ago | Wait until the time in the error message, or join an existing faction |
 | `no_invite` | No pending invitation from that faction | Ask a member with `invite` to send one; check `faction_get_invites` |
 | `faction_full` | The member cap is reached (20 with no recruitment office) | Build or upgrade a recruitment office; the message names the current cap |
 | `recruitment_suspended` | The faction ran out of recruitment grace | Supply a full cycle of circuit boards at a working recruitment office, then retry |

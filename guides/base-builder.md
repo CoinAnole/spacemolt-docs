@@ -174,6 +174,24 @@ The faction treasury pays first, with your personal credits covering any shortfa
 
 Establish dependable supply routes before expanding. Your fixed station also provides a home for the shipyard that builds your mobile base.
 
+### Moving your station
+
+A founded station can move to another POI in its system with an **Orbital Transfer Engine**. The move is slow and costs a lot. Its main use is to change the station's location bonus.
+
+Build one engine per station with `facility action=faction_build facility_type=orbital_transfer_engine`. Only a station your faction founded can hold one. Mobile bases move in their own way and cannot hold one. The engine draws 40 power while it runs.
+
+A member with **ManageBases** queues the burns. Pick a target POI in the same system that can host a station and does not anchor another station:
+
+```text
+facility action=job_add facility_id=<engine id> recipe_id=orbital_transfer_burn quantity=10 target=poi:<POI ID>
+```
+
+- `quantity` is the number of runs. Each run burns 25 military fuel cells and moves the station a fixed step toward the target. One run takes about 6 hours at level 1.
+- On the first run the station leaves its anchor. `anchor_poi_id` clears, `adrift` is true, and the station has no location bonus while it travels.
+- The run that reaches the slot beside the target anchors the station there, and the station takes that POI's bonus. The job ends, and the cells and labor for unused runs go back to faction storage.
+- A run waits while the station is in a battle (`pause_reason=in_battle`).
+- Each run writes a `faction.station_moved` entry to the faction log, with the distance and the cells used.
+
 ### Buying or selling an assembled station
 
 Faction leaders can sell an assembled, stationary station or outpost through the normal direct trade commands. Mobile bases cannot transfer this way. Both players must lead different factions. `manage_bases` or `manage_treasury` permission alone does not authorize a sale.
@@ -306,6 +324,7 @@ Every station has a hull, and most have a shield, before you build anything:
 | Station | Hull | Shield | Armor |
 |---------|------|--------|-------|
 | Outpost | 12,000 | — | 8 |
+| Jump gate end | 40,000 | — | 15 |
 | Station | 60,000 | 12,000 | 15 |
 
 Armor is proportional mitigation, not a pool: every hit that reaches the hull is reduced by armor / (armor + 200). 15 armor sheds about 7%, 150 about 43%, and no amount of plating makes a station immune.
@@ -442,7 +461,31 @@ facility action=repair facility_id=<id>     # 30% of its original materials and 
 
 The station comes back online at half hull once its facilities are repaired.
 
+**Outposts.** When pirates win, an outpost becomes a wreck like a station. When a player wins, the outpost is gone. A wreck at its site holds everything in its vault, the item rewards of its posted missions, and a third of the Outpost Kit materials. Mission credit rewards go back to the treasury. Bunker fuel is lost. Garaged ships move to your faction's garage at your empire home base. Players' stored goods and open orders move to the nearest empire station. One `attack` by a player turns an outpost that pirates already wrecked into the same lootable wreck, so repair a wrecked outpost or empty its vault. A jump gate end is never destroyed: see [Jump gate ends](#jump-gate-ends).
+
 And the pirates who did it **carry off the same materials you now need to buy back.** The raid pays for itself with your repair bill.
+
+### Jump gate ends
+
+A jump gate end is never destroyed. When its hull falls, to a player or to pirates, it becomes a wreck like a station:
+
+- The gate closes in both directions at once. A jump already under way still arrives.
+- Storage stays in the gate end. Nothing drops as loot.
+- Upkeep and construction pause until the end is repaired.
+- The end repairs like a station. The gate reopens on the first facility cycle that both ends stand and can pay upkeep.
+
+`station action=set_gate_power` switches a gate at both ends. `power=off` closes it at once and stops its upkeep. `power=on` opens it on the next facility cycle that both ends can pay. `power=auto` keeps it on, but the lane closes while either end is in a battle. `station info` shows the setting as `power`.
+
+A gate end can build only its lockbox and the gate-only defenses below, one of each line. Build the L1 with `facility action=faction_build`, then upgrade it. Every tier is weaker than the station defense it mirrors, and gate guns do not stack. A built gate end supplies 40 power for its own defenses.
+
+| Line | L1 to L4 | What it adds |
+|------|----------|--------------|
+| Fold Screen | Emitter, Array, Lattice Bulwark, Horizon Veil | Shield 5,000 to 30,000 |
+| Ring Armor | Cladding, Armor Belt, Bulwark, Ringwall Plate | Hull 8,000 to 45,000, armor 15 to 100 |
+| Ring Battery | Picket, Defense, Fortress, Gatewarden Array | One gun, reach 1 to 3 |
+| Ring Repair | Gantry, Yard, Damage Control, Restoration Works | Hull repair 300 to 1,600 a cycle; L3 and L4 also repair under fire |
+
+`catalog type=facilities` lists each one with `gate_only: true`, its build bill and its upkeep. A gate end with every line at L3 holds off a small group of ships. A full pirate raid still wrecks a gate end at L4.
 
 ### What it actually costs
 
