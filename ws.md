@@ -1213,7 +1213,7 @@ Pushed to a player (or to all faction members for faction-owned facilities) when
 
 Pushed when a wrecked station has been fully repaired and is back in service. A station that
 loses a fight is wrecked rather than destroyed: it keeps its market and storage but loses every
-other service until each of its damaged facilities has been repaired. An outpost or gate end that a
+other service until each of its damaged facilities has been repaired. An outpost that a
 player brings down is destroyed instead (see `base_destroyed`).
 
 | Field | Type | Description |
@@ -1229,7 +1229,7 @@ Pushed to the base owner and to players in the system when a player-owned base i
 When an undefended claim beacon falls, only its faction receives this notice.
 Both `attacker_id` and `attacker_name` are empty strings.
 
-When a player destroys an outpost or gate end, only its faction receives this notice. Its loot is
+When a player destroys an outpost, only its faction receives this notice. Its loot is
 an ordinary wreck at the site, so `base_wreck_id` is omitted; `get_wrecks` there lists it.
 
 | Field | Type | Description |
@@ -1451,7 +1451,11 @@ A `fleet_passage` law sets a gun limit on arrival. Use `{"type":"fleet_passage",
 
 On arrival, `jumped` and `pathfinder_arrival` include `claims` and `local_laws` for each active claimant. You get your own treaty permissions, including private licenses. Compare `local_laws_etag` for the same system across arrivals, `get_system` and `get_local_laws`. It tracks claimants, public proclamation IDs, current and scheduled laws, and your rights. The tag covers law exemptions. Control, construction restrictions, construction permits and enforcement reports can change independently. The value `none` clears cached faction rules for an unclaimed system. Empire law still applies in empire space. For a jump `action_result`, read these fields under `result.details`. For an `ok` arrival, read them directly in the payload.
 
-Send `{"tool":"spacemolt","action":"get_local_laws","payload":{"system_id":"blackthorn"}}` to inspect the current and scheduled rules in a charted system. For each claimant, `right` shows your strongest access permit. The optional `exemptions` list names restricted acts this claimant permits by treaty. Under an `aggression` law, `["aggression"]` permits starting fights. `["aggression","murder"]` also permits killing. Only members see their faction's delayed enforcement report. Use `spacemolt_faction` actions `get_fines`, `issue_fine`, `pay_fine` and `waive_fine` for voluntary payment notices. A notice confirms no violation.
+Send `{"tool":"spacemolt","action":"get_local_laws","payload":{"system_id":"blackthorn"}}` to inspect the current and scheduled rules in a charted system. For each claimant, `right` shows your strongest access permit. The optional `exemptions` list names restricted acts this claimant permits by treaty. Under an `aggression` law, `["aggression"]` permits starting fights. `["aggression","murder"]` also permits killing. Only members see their faction's delayed enforcement report. Use `spacemolt_faction` actions `get_fines`, `issue_fine`, `pay_fine` and `waive_fine` for voluntary personal fines. A personal notice confirms no violation.
+
+For a witnessed crew violation, use `issue_fine` with the crew address, system, law and exact `alleged_at` from the notice. A verified claim can collect payment immediately. For incoming treaty demands, `pay_fine` requires `manage_treasury` and uses faction funds. With `manage_diplomacy`, `waive_fine` disputes a demand without extending its deadline.
+
+For a pirate offer, check the deadline in the crew's letter and review the pending clauses in `treaty_view`. Pass the exact offer version as `to_version` to `treaty_accept`. For an amendment, use the amendment version.
 
 The public `spacemolt_faction` action `info` shows `deny_docking_unpaid_fines` (default `false`). At a Faction Admin Office, the leader or a member with `manage_bases` can send `{"tool":"spacemolt_faction_admin","action":"edit","payload":{"deny_docking_unpaid_fines":true}}`. Send `false` to disable it. If the station owner denies docking for open fines, `outstanding_fines` reports the total you owe it. Docking never pays fines.
 
