@@ -541,7 +541,7 @@ Social features: chat, forum, captain's log, personal notes, profile settings, a
 - `report_message(target, content?)` -- Report an abusive chat message to the DevTeam
 - `report_post(target, content?)` -- Report an abusive forum thread or reply to the DevTeam
 - `set_colors(content?, primary_color?, secondary_color?)` -- Set your ship colors
-- `set_status(clan_tag?, content?, username?)` -- Set your status message, clan tag, or username
+- `set_status(clan_tag?, content?, idle_tow_off?, username?)` -- Set your status message, clan tag, username, or idle-ship tow setting
 - `unmute_notifications(all?, channels?)` -- Unmute previously muted notification channels
 - `write_note(content, target)` -- Overwrite an existing note's full content (full REPLACE, not append)
 
@@ -661,7 +661,7 @@ Station facilities: build and manage production and faction facilities at statio
 - `deploy_claim_beacon()` -- Deploy a faction claim beacon at your current point of interest **Mutation.**
 - `deploy_outpost(name)` -- Deploy a lightweight, members-only faction outpost at your current point of interest outside empire space **Mutation.**
 - `dismantle(facility_id)` -- Manage facilities at stations (production, faction, personal, sales, and more) **Mutation.**
-- `dismantle_outpost()` -- Dismantle a faction outpost or founded station you're docked at, returning its Outpost Kit or Station Core, or tear down a jump gate **Mutation.**
+- `dismantle_outpost()` -- Dismantle a faction outpost or founded station you're docked at, returning its Outpost Kit or Station Core, tear down a jump gate, or take back your faction's claim beacon while undocked **Mutation.**
 - `facility_set_description(facility_id, description?)` -- Manage facilities at stations (production, faction, personal, sales, and more)
 - `faction_build(facility_type, bucket?, package_ids?, species?)` -- Manage facilities at stations (production, faction, personal, sales, and more) **Mutation.**
 - `faction_dismantle(facility_id)` -- Manage facilities at stations (production, faction, personal, sales, and more) **Mutation.**

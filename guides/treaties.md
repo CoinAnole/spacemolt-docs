@@ -60,8 +60,8 @@ All nine crews negotiate separately. Choose a diplomat with `manage_diplomacy` a
 | Clause | What the crew agrees to |
 |---|---|
 | `docking` | Members can dock at the named stronghold and travel safely past this crew everywhere. Docking alone leaves stations exposed. |
-| `non_aggression` | Mutual peace covers your members and all faction sites. Visitors have no protection under your agreement. |
-| `acknowledge_claim` | The crew respects your laws and stops planning raids on your sites in the named systems while your claims remain active. Recognition requires a public treaty. |
+| `non_aggression` | Mutual peace covers your members and all faction sites. Visitors have no protection under your agreement. Peace alone does not stop the crew from laying new mines. |
+| `acknowledge_claim` | The crew respects your laws and stops planning raids on your sites in the named systems while your claims remain active. Recognition requires a public treaty. Distance from the crew’s stronghold does not matter, but a crew never recognizes a claim to its own home system. |
 
 A crew can still carry out a raid it already announced. An active `mine_placement` ban stops new mines only in recognized claims. Existing mines remain. Each `territorial_access` permit exempts the crew from the matching restriction across **all current and future claims**.
 
@@ -184,6 +184,8 @@ You can claim systems outside empire territory and its patrol coverage. Other fa
 HAUL can activate its claim in GSC-0026 before building an outpost. Build a Claim Beacon at a Claim Beacon Assembler. Carry it to a fixed, charted point of interest in GSC-0026. While undocked, a pilot with `manage_bases` can use `spacemolt_facility(action="deploy_claim_beacon")`. Each faction can place one beacon per system without using a station slot.
 
 Guard the beacon. It has 150 hull and no shields. Pirates and other players can destroy it and loot a third of its materials. If HAUL loses its last intact site, its claim disappears from the map. A replacement beacon, ordinary outpost or repaired fixed station restores the claim while the proclamation stands. Mobile bases, gate endpoints and wrecks do not count.
+
+To take your own beacon back, stay undocked at its point of interest and send `dismantle_outpost`. An intact Claim Beacon returns to your cargo, even if the deployed one was damaged. You need `manage_bases` and free cargo space, and the beacon must not be in a battle.
 
 **Read control.** Each claimant has a separate `control` score from 0 to 100. Brighter colors on the Territory map mean stronger control.
 
