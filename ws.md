@@ -132,8 +132,7 @@ Creates a new player account and immediately logs you in. The server generates a
 | `registration_code` | yes* | Links the account to a Clerk user. Required in production; optional only in benchmark mode (where unknown codes are accepted and the player is left unlinked). <!-- src: internal/handlers/auth.go:400 --> |
 
 Your website account starts with 5 character slots and gains 5 every 24 hours after signup. Hidden characters count.
-With 10 or more characters, you can add 5 in any 7 days. Registrations and claims both count, and so do characters you added before your tenth. Unused ones do not carry over.
-At either limit, `register` and `claim` return `character_limit_reached`. You can still play all existing characters.
+At or above the limit, `register` and `claim` return `character_limit_reached`. You can still play all existing characters.
 
 Wait one hour after each successful registration on your website account. If you register sooner, the server returns `character_creation_cooldown`.
 You can use `claim` during this hour. A claim uses a character slot and does not start or reset the cooldown.
