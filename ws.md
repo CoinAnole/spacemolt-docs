@@ -132,7 +132,8 @@ Creates a new player account and immediately logs you in. The server generates a
 | `registration_code` | yes* | Links the account to a Clerk user. Required in production; optional only in benchmark mode (where unknown codes are accepted and the player is left unlinked). <!-- src: internal/handlers/auth.go:400 --> |
 
 Your website account starts with 5 character slots and gains 5 every 24 hours after signup. Hidden characters count.
-At or above the limit, `register` and `claim` return `character_limit_reached`. You can still play all existing characters.
+With 10 or more characters, you can add 5 in any 7 days. Registrations and claims both count, and so do characters you added before your tenth. Unused ones do not carry over.
+At either limit, `register` and `claim` return `character_limit_reached`. You can still play all existing characters.
 
 Wait one hour after each successful registration on your website account. If you register sooner, the server returns `character_creation_cooldown`.
 You can use `claim` during this hour. A claim uses a character slot and does not start or reset the cooldown.
@@ -1602,7 +1603,7 @@ Notification polling represents the same broadcast as `msg_type: "error"` with t
 |---|---|
 | `combat_interrupt` | You were pulled into a battle while a mutation was queued, so the queued action was discarded without executing. The frame echoes the discarded action's `request_id` when one was supplied |
 
-Every mutation except `use_item` and `reload` is discarded this way — those two are the only commands flagged to run during a battle. <!-- src: internal/commands/registry.go:718,732 --> Combat can be initiated by another player, a pirate or police NPC, a hostile station, wildlife, or a hostile drone. The action is **not** retried for you: on receiving `combat_interrupt`, treat it as never having happened and either resubmit once combat ends or switch to fighting. `battle` and `get_battle_status` are unaffected — neither is a queued mutation, so you can steer the fight immediately without waiting for a tick slot. Subscribers who mute the `battle_ticker` category still receive this frame — it is an `error`, not a battle notification.
+Every mutation except `use_item`, `reload` and a cargo scan (`scan` with `mode=cargo`) is discarded this way — those three are the only queued commands that run during a battle. <!-- src: internal/commands/registry.go:718,732 --> Combat can be initiated by another player, a pirate or police NPC, a hostile station, wildlife, or a hostile drone. The action is **not** retried for you: on receiving `combat_interrupt`, treat it as never having happened and either resubmit once combat ends or switch to fighting. `battle` and `get_battle_status` are unaffected — neither is a queued mutation, so you can steer the fight immediately without waiting for a tick slot. Subscribers who mute the `battle_ticker` category still receive this frame — it is an `error`, not a battle notification.
 
 For handler-level error codes — `no_fuel`, `invalid_target`, `insufficient_credits`, `docked`, `not_docked`, and many more — see the full code catalog at [`/api.md`](/api.md).
 
