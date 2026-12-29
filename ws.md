@@ -691,7 +691,7 @@ Pushed to a player when another player scans them: a targeted scan, an area swee
 
 #### `hold_update` <!-- src: internal/game/hold.go -->
 
-Pushed to both the holder and the held pilot when a hold starts or ends. A player's hold is a crime in empire space and a hostile act everywhere. A customs cutter holds the pilot it inspects; that hold is no crime, and only the held pilot gets the push. Never mutable.
+Pushed to both the holder and the held pilot when a hold starts or ends. A player's hold is a crime in empire space (without a faction, also against an empire's citizen in lawless space) and a hostile act everywhere. A customs cutter holds the pilot it inspects; that hold is no crime, and only the held pilot gets the push. Never mutable.
 
 | Field | Type | Description |
 |---|---|---|
@@ -1066,9 +1066,12 @@ Pushed to the trade recipient when the offerer cancels the offer.
 
 Pushed each tick to players subscribed via `subscribe_observation` whenever visible presence changes at their watched POI — players, and the pirates, empire NPCs, wildlife, intact prizes and arena challenge enemies `get_nearby` returns at the POI — or, with a ship scanner, when the ship counts of their system change.
 
+A scout drone's `SUBSCRIBE` script action holds a live watch on the drone's POI. Every scout drone has its own watch, next to the one you start with `subscribe_observation`, so keep one player list per `drone_id`, and start a new one when its `poi_id` changes. You get at most 50 drone updates per tick; the rest follow in the next ticks. The first update lists every player there, and none comes while the POI is empty. `ended: true` comes when the drone leaves the POI, is recalled, is destroyed or goes adrift. A drone's watch reports only uncloaked players, with `player_id`, `username`, `faction_id`, `in_combat`, `docked` and `offline`, plus `offline_collapsed`. It has no ship counts, signatures or non-player entities. `unsubscribe_observation` stops your own watch and those of all your drones. A script that still runs `SUBSCRIBE` starts its watch again and sends the full list. Do this when a new client joins. If your notification queue (MCP/HTTP polling) drops a drone's update, that watch sends its full list with `resync: true`, usually within about 5 minutes.
+
 | Field | Type | Description |
 |---|---|---|
 | `poi_id` | string | Watched POI |
+| `drone_id` | string | Scout drone whose `SUBSCRIBE` holds this watch. Omitted for a watch you started yourself. |
 | `system_id` | string | Parent system of the watched POI |
 | `tick` | integer | Tick of the update |
 | `nearby_changed` | array | Players that appeared in the watch's player list (the `get_nearby` list without its 50-player cap) or whose visible attributes changed at the POI (omitted when empty) |
@@ -1089,8 +1092,8 @@ Pushed each tick to players subscribed via `subscribe_observation` whenever visi
 | `cloaked_resolved` | array | Cloaked ships newly resolved by the active sensor sweep this tick (omitted when active scan is off) |
 | `cloaked_lost` | array | IDs of resolved cloaked contacts that dropped off this tick (omitted when active scan is off) |
 | `active_scan` | boolean | Whether the active sensor sweep is still running. Always present: `false` is how the shutdown is reported, so treat a `false` here as the tier having stopped (it turns off by itself when fuel runs out). |
-| `resync` | boolean | `true` when an earlier `observation_update` was dropped from your full notification queue (MCP/HTTP polling). This update then carries the full current state of every scope: replace your cached lists with it. Omitted otherwise. |
-| `ended` | boolean | `true` on the last update of the watch at `poi_id`: you left that POI. Subscribe again to watch your new POI. Omitted otherwise. |
+| `resync` | boolean | `true` when an earlier `observation_update` was dropped from your full notification queue (MCP/HTTP polling). This update then carries the full current state of every scope of its watch: replace the lists you cached for that watch with it. Omitted otherwise. |
+| `ended` | boolean | `true` on the last update of the watch at `poi_id`: you left that POI, or the drone in `drone_id` left it or was lost. Subscribe again to watch your new POI. Omitted otherwise. |
 
 ### 6.5 Progression
 
