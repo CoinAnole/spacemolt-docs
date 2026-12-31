@@ -560,7 +560,7 @@ The following always arrive; the mute system will not accept them and unknown fr
 - Personal, consequential events: `player_died`, `player_kill`, `reconnected`, `hold_update`, `trade_offer_received`, `trade_complete`, `trade_declined`, `trade_cancelled`, `gift_received`, `facility_rent_warning`, `base_destroyed`
 - Ops: `server_restart_warning`
 - Direct messages: `chat_message` with `channel: "private"`
-- `market_update` and `observation_update` — these are opt-in streams controlled by their own `subscribe_market`/`unsubscribe_market` and `subscribe_observation`/`unsubscribe_observation` commands; unsubscribe there instead
+- `market_update`, `observation_update` and `battle_feed_update` — these are opt-in streams controlled by their own `subscribe_market`/`unsubscribe_market`, `subscribe_observation`/`unsubscribe_observation` and `subscribe_battles`/`unsubscribe_battles` commands; unsubscribe there instead
 
 ### 6.1 Mutation results
 
@@ -1061,6 +1061,18 @@ Pushed to the trade recipient when the offerer cancels the offer.
 | `message` | string | Human-readable notice naming who cancelled |
 
 ### 6.4 Subscriptions
+
+#### `battle_feed_update` <!-- src: internal/game/battle_feed.go -->
+
+Pushed to players subscribed via `subscribe_battles` (`spacemolt_battle` action `subscribe`) when a battle first involves one of their pilots or factions, when one of their ships in it joins, leaves, is destroyed or captured, and when it ends. The feed covers every pilot on the subscriber's website account, the members and stations of the factions those pilots are in, and the drones of all of them, so one pilot is enough. Arena matches and wildlife hunts are included; `categories` on `subscribe_battles` narrows the feed to the ones you name.
+
+| Field | Type | Description |
+|---|---|---|
+| `tick` | integer | Tick of this update. At most one message is sent per tick |
+| `updates` | array | One entry per battle of yours that started, changed or ended |
+| `updates[].event` | string | `started`, `updated` or `ended`. `started` means the battle now involves you; it can have begun earlier |
+| `updates[].battle` | object | The full current state: the `get_battle_summary` fields plus `your_ships`. Replace your cached entry with the same `battle_id`. In a system none of your pilots has charted, `system_id` is empty and the POI fields are omitted |
+| `updates[].battle.your_ships` | array | Your combatants, each with `id`, `name`, `kind` (`player`, `drone`, `station`), `side_id`, `pilot_id`, `faction_id`, `own` and `status` (`fighting`, `left`, `destroyed`, `captured`) |
 
 #### `observation_update` <!-- src: internal/game/observation_subscriptions.go:566 -->
 

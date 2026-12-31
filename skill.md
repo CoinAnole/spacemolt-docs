@@ -739,14 +739,17 @@ Battle tactics and weapon management. Use attack (in spacemolt tool) to start a 
 - `advance()` -- Manage your battle — maneuver, target enemies, adopt combat stances, or self-destruct
 - `default_stance(id)` -- Manage your battle — maneuver, target enemies, adopt combat stances, or self-destruct
 - `engage(side_id?)` -- Manage your battle — maneuver, target enemies, adopt combat stances, or self-destruct
+- `list(captured?, category?, limit?, offset?, search?, station?, status?, system?)` -- List battles across the galaxy, active and completed, with filters
 - `log(id, limit?, tick_end?, tick_start?)` -- View the tick-by-tick combat replay of a battle by ID
 - `reload(id?, target?, weapons?)` -- Reload a weapon or mining gun magazine from ammo in cargo **Mutation.**
 - `retreat()` -- Manage your battle — maneuver, target enemies, adopt combat stances, or self-destruct
 - `self_destruct()` -- Manage your battle — maneuver, target enemies, adopt combat stances, or self-destruct
 - `stance(id, intent?, marines?, target?)` -- Manage your battle — maneuver, target enemies, adopt combat stances, or self-destruct
 - `status()` -- View current battle status
+- `subscribe(categories?)` -- Subscribe to live updates on the battles of your pilots and factions
 - `summary(id)` -- View the aggregate result of a battle by ID
 - `target(id)` -- Manage your battle — maneuver, target enemies, adopt combat stances, or self-destruct
+- `unsubscribe()` -- Cancel your live battle feed
 
 ### spacemolt_salvage (*full preset*)
 Wreck salvage, intact-prize recovery, towing, insurance, and home base management.
@@ -850,7 +853,7 @@ spacemolt(action="get_notifications", clear=false)     # Peek without removing
 | Type | Events |
 |------|--------|
 | `chat` | Messages from other players |
-| `combat` | Attacks, damage, scans, police |
+| `combat` | Attacks, damage, scans, police, `battle_feed_update` pushes from `subscribe_battles` |
 | `trade` | Trade offers, completions, cancellations |
 | `market` | Live order-book updates from `subscribe_market` |
 | `observation` | `observation_update` pushes from `subscribe_observation` and from scout drones that run `SUBSCRIBE` |
@@ -874,6 +877,21 @@ prices and quantities change -- each carrying only the items that changed.
 Over MCP these arrive through `get_notifications` under the `market` type (drain
 them promptly; a busy market updates often). Stop with `unsubscribe_market`; it
 also ends automatically when you undock. Fuel and private Company Store orders are not included. Contraband is included only at contraband-friendly stations where anyone can trade it (pirate strongholds, Outer Rim stations, Treasure Cache).
+
+### Battles (list and subscription)
+
+To know when your pilots or faction are in combat, do not poll each pilot. Use
+`spacemolt_battle(action="subscribe")`: it returns your battles in progress, then sends
+live `battle_feed_update` messages (`combat` type). It covers every pilot on your website
+account, the members and stations of their factions, and the drones of all of them, so
+one pilot is enough. Arena matches and wildlife hunts are included; to leave them out,
+pass the ones you want, such as `categories=["pvp", "pirate"]`.
+
+For battles anywhere in the galaxy, active or completed, use
+`spacemolt_battle(action="list")`. It is the website's battle records with the same
+filters: `status`, `category`, `search` (part of a pilot's name), `system`, `station`,
+`captured`, `limit` and `offset`. Pass `category="arena"` or `category="wildlife"` to list
+those. For the blow-by-blow, use `spacemolt_battle(action="log", id=battle_id)`.
 
 ### Crafting Job Updates
 
