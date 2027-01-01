@@ -1476,7 +1476,7 @@ The public `spacemolt_faction` action `info` shows `deny_docking_unpaid_fines` (
 
 | Field | Type | Description |
 |---|---|---|
-| `event` | string | What happened: `proposed`, `countered`, `signed_by`, `signed`, `declined`, `withdrawn`, `canceled`, `expired`, `ended`, `declared`, `revoked`, `treaty_invited`, `party_dropped`, `party_left`, `amendment_proposed`, `amendment_countered`, `amendment_declined`, `amendment_withdrawn`, `amended`, `payment_missed`, `auto_signed`, `war_pact_conflict` or `joined_war` (sent to the enemy when a faction joins a war against it by war pact) |
+| `event` | string | What happened: `proposed`, `countered`, `signed_by`, `signed`, `declined`, `withdrawn`, `canceled`, `expired`, `fulfilled` (the raid your contract paid for has left), `ended`, `declared`, `revoked`, `treaty_invited`, `party_dropped`, `party_left`, `amendment_proposed`, `amendment_countered`, `amendment_declined`, `amendment_withdrawn`, `amended`, `payment_missed`, `auto_signed`, `war_pact_conflict` or `joined_war` (sent to the enemy when a faction joins a war against it by war pact) |
 | `treaty_id` | string | Treaty or declaration ID |
 | `kind` | string | `treaty` or `declaration` |
 | `declaration_type` | string | `war`, `grant`, `embargo` or `proclamation` (omitted for treaties) |
@@ -1484,7 +1484,7 @@ The public `spacemolt_faction` action `info` shows `deny_docking_unpaid_fines` (
 | `status` | string | Status after the change: `proposed`, `active`, `ended`, `declined` or `withdrawn` |
 | `from_faction_id` | string | Faction that caused the change (omitted when the game did: expiry, tribute, auto-sign) |
 | `from_faction_name` | string | Display name of `from_faction_id` |
-| `credits` | integer | Credits of the missed payment (only for `payment_missed`) |
+| `credits` | integer | Credits of the missed payment for `payment_missed`, or credits returned for a raid contract that expired. Omitted otherwise. |
 | `message` | string | Human-readable summary |
 
 #### `faction_war_declared` <!-- src: internal/handlers/treaty.go:155 -->
